@@ -5,6 +5,7 @@ import { Modal } from '../../../shared/components/Modal';
 import { useUpdateSaleItems, useUpdateSaleDate } from '../hooks/useSales';
 import { getTodayDateString, toLocalDateString } from '../../../shared/utils/date.util';
 import type { Sale, Product, Company, PriceTier, PaymentMethod } from '../../../shared/types';
+import { saleDisplayTotal, saleItemPrice, salePaymentAmount } from '../utils/saleCurrency';
 
 interface SellerOption {
   id: string;
@@ -68,12 +69,12 @@ export function EditSaleItemsModal({
         companyId: i.companyId,
         priceTier: i.priceTier,
         quantity: i.quantity,
-        unitPrice: i.unitPrice,
+        unitPrice: saleItemPrice(sale, i),
         originalIndex: idx,
       })));
       setPayments((sale.payments || []).map((p) => ({
         paymentMethodId: p.paymentMethodId || '',
-        amount: p.amount,
+        amount: salePaymentAmount(sale, p),
       })));
       setReason('');
       setDateValue(toLocalDateString(sale.date));
@@ -126,7 +127,9 @@ export function EditSaleItemsModal({
 
   if (!sale) return null;
 
-  const previousTotal = sale.total;
+  const isUsd = sale.currency === 'USD';
+  const symbol = isUsd ? 'US$' : 'S/';
+  const previousTotal = saleDisplayTotal(sale);
   const diff = round2(newTotal - previousTotal);
   const paymentsSum = round2(payments.reduce((s, p) => s + (p.amount || 0), 0));
   const paymentsMatch = paymentsSum === newTotal;
@@ -141,7 +144,7 @@ export function EditSaleItemsModal({
       const orig = originalPayments[idx];
       return !orig
         || (p.paymentMethodId || '') !== (orig.paymentMethodId || '')
-        || round2(p.amount) !== round2(orig.amount);
+        || round2(p.amount) !== round2(salePaymentAmount(sale, orig));
     })
   );
 
@@ -182,6 +185,7 @@ export function EditSaleItemsModal({
   };
 
   const validate = (): string | null => {
+    if (isUsd && (!Number.isFinite(sale.exchangeRate) || !(sale.exchangeRate! > 0))) return 'La venta no tiene un tipo de cambio válido; revisa el registro original antes de editar.';
     if (reason.trim().length < 5) return 'El motivo debe tener al menos 5 caracteres';
     if (items.length === 0) return 'La venta debe tener al menos un item';
     for (let idx = 0; idx < items.length; idx++) {
@@ -206,7 +210,7 @@ export function EditSaleItemsModal({
         if (!p.paymentMethodId) return `Selecciona el método de pago en la fila ${i + 1}`;
         if (!(p.amount > 0)) return `El monto del pago ${i + 1} debe ser mayor a 0`;
       }
-      if (!paymentsMatch) return `La suma de pagos (S/ ${paymentsSum.toFixed(2)}) debe ser igual al total nuevo (S/ ${newTotal.toFixed(2)})`;
+      if (!paymentsMatch) return `La suma de pagos (${symbol} ${paymentsSum.toFixed(2)}) debe ser igual al total nuevo (${symbol} ${newTotal.toFixed(2)})`;
     }
     return null;
   };
@@ -221,6 +225,7 @@ export function EditSaleItemsModal({
     try {
       const updated = await updateMutation.mutateAsync({
         id: sale.id,
+        currency: isUsd ? 'USD' : 'PEN',
         reason: reason.trim(),
         items: items.map((i) => ({
           productId: i.productId,
@@ -274,6 +279,10 @@ export function EditSaleItemsModal({
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-800">
           Ajusta precio, cantidad, responsable y opcionalmente la distribución de pagos. Stock, caja, historial y comprobantes se actualizan automáticamente.
+        </div>
+        <div className="rounded-lg bg-primary-50 px-3 py-2 text-sm text-primary-800">
+          <strong>Moneda: {isUsd ? 'Dólares (USD)' : 'Soles (PEN)'}</strong>
+          {isUsd && <span className="block text-xs mt-1">Precios y pagos en dólares. Tipo de cambio original: S/ {sale.exchangeRate} por US$ 1.</span>}
         </div>
 
         {canEditSeller && (
@@ -349,8 +358,8 @@ export function EditSaleItemsModal({
                 <th className="px-3 py-2 text-left">Empresa</th>
                 <th className="px-3 py-2 text-left">Tier</th>
                 <th className="px-3 py-2 text-right">Cantidad</th>
-                <th className="px-3 py-2 text-right">Precio unit.</th>
-                <th className="px-3 py-2 text-right">Subtotal</th>
+                <th className="px-3 py-2 text-right">Precio unit. ({symbol})</th>
+                <th className="px-3 py-2 text-right">Subtotal ({symbol})</th>
                 <th className="px-3 py-2 text-right">Acción</th>
               </tr>
             </thead>
@@ -374,6 +383,7 @@ export function EditSaleItemsModal({
                     <td className="px-3 py-2 text-right">
                       <input
                         type="number"
+                        aria-label={`Cantidad de ${product?.name || it.productId}`}
                         step="0.01"
                         min={0.01}
                         value={it.quantity}
@@ -384,6 +394,7 @@ export function EditSaleItemsModal({
                     <td className="px-3 py-2 text-right">
                       <input
                         type="number"
+                        aria-label={`Precio de ${product?.name || it.productId} (${isUsd ? 'USD' : 'PEN'})`}
                         step="0.01"
                         min={0}
                         value={it.unitPrice}
@@ -391,7 +402,7 @@ export function EditSaleItemsModal({
                         className="w-28 px-2 py-1 border rounded-md text-right"
                       />
                     </td>
-                    <td className="px-3 py-2 text-right font-medium text-gray-800">S/ {subtotal.toFixed(2)}</td>
+                    <td className="px-3 py-2 text-right font-medium text-gray-800">{symbol} {subtotal.toFixed(2)}</td>
                     <td className="px-3 py-2 text-right">
                       <button
                         type="button"
@@ -410,16 +421,16 @@ export function EditSaleItemsModal({
             <tfoot>
               <tr className="border-t border-gray-200 bg-gray-50">
                 <td colSpan={6} className="px-3 py-2 text-right text-xs uppercase text-gray-500">Total original</td>
-                <td className="px-3 py-2 text-right text-gray-700">S/ {previousTotal.toFixed(2)}</td>
+                <td className="px-3 py-2 text-right text-gray-700">{symbol} {previousTotal.toFixed(2)}</td>
               </tr>
               <tr className="bg-gray-50">
                 <td colSpan={6} className="px-3 py-2 text-right text-xs uppercase text-gray-500">Total nuevo</td>
-                <td className="px-3 py-2 text-right font-semibold text-gray-900">S/ {newTotal.toFixed(2)}</td>
+                <td className="px-3 py-2 text-right font-semibold text-gray-900">{symbol} {newTotal.toFixed(2)}</td>
               </tr>
               <tr className="bg-gray-50">
                 <td colSpan={6} className="px-3 py-2 text-right text-xs uppercase text-gray-500">Diferencia</td>
                 <td className={`px-3 py-2 text-right font-semibold ${diff > 0 ? 'text-red-600' : diff < 0 ? 'text-green-700' : 'text-gray-500'}`}>
-                  {diff > 0 ? '+' : ''}S/ {diff.toFixed(2)}
+                  {diff > 0 ? '+' : ''}{symbol} {diff.toFixed(2)}
                 </td>
               </tr>
             </tfoot>
@@ -442,7 +453,7 @@ export function EditSaleItemsModal({
               {(sale.payments || []).map((p, idx) => (
                 <li key={`${p.paymentMethodId}-${idx}`} className="flex justify-between">
                   <span>{p.paymentMethodName || 'Método'}</span>
-                  <span className="font-medium">S/ {p.amount.toFixed(2)}</span>
+                  <span className="font-medium">{symbol} {salePaymentAmount(sale, p).toFixed(2)}</span>
                 </li>
               ))}
             </ul>
@@ -468,6 +479,7 @@ export function EditSaleItemsModal({
                       type="number"
                       step="0.01"
                       min={0.01}
+                      aria-label={`Monto del pago ${idx + 1} (${isUsd ? 'USD' : 'PEN'})`}
                       value={p.amount}
                       readOnly={isSingle}
                       title={isSingle ? 'En pago único el monto se ajusta al total automáticamente. Para repartir, usa "Agregar pago (mixto)".' : undefined}
@@ -490,7 +502,7 @@ export function EditSaleItemsModal({
                   + Agregar pago (mixto)
                 </button>
                 <div className={`text-xs font-semibold ${paymentsMatch ? 'text-green-700' : 'text-red-600'}`}>
-                  Suma: S/ {paymentsSum.toFixed(2)} {paymentsMatch ? '✓' : `(falta S/ ${(newTotal - paymentsSum).toFixed(2)})`}
+                  Suma: {symbol} {paymentsSum.toFixed(2)} {paymentsMatch ? '✓' : `(falta ${symbol} ${(newTotal - paymentsSum).toFixed(2)})`}
                 </div>
               </div>
             </div>

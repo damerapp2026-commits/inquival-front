@@ -1,3 +1,4 @@
+import { saleDisplayTotal as saleDispTotal, saleItemPrice as itemDispPrice, saleItemSubtotal as itemDispSub, salePaymentAmount, saleDisplayTaxAmounts } from '../utils/saleCurrency';
 import React, { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQueries } from '@tanstack/react-query';
@@ -28,15 +29,7 @@ import { formatDateEs, getMonthRange } from '../../../shared/utils/date.util';
 import { useTodayTipoCambio } from '../../../shared/hooks/useLookup';
 
 function saleSym(s: { currency?: string }): string { return s.currency === 'USD' ? '$' : 'S/'; }
-function saleDispTotal(s: { currency?: string; total: number; totalUsd?: number }): number {
-  return s.currency === 'USD' && s.totalUsd != null ? s.totalUsd : s.total;
-}
-function itemDispPrice(s: { currency?: string }, item: { unitPrice: number; unitPriceUsd?: number }): number {
-  return s.currency === 'USD' && item.unitPriceUsd != null ? item.unitPriceUsd : item.unitPrice;
-}
-function itemDispSub(s: { currency?: string }, item: { subtotal: number; subtotalUsd?: number }): number {
-  return s.currency === 'USD' && item.subtotalUsd != null ? item.subtotalUsd : item.subtotal;
-}
+
 
 function DateFilterInput({ value, onChange, ariaLabel }: { value: string; onChange: (value: string) => void; ariaLabel: string }) {
   const [draft, setDraft] = useState(value);
@@ -1364,8 +1357,7 @@ export function SalesPage() {
       {/* Modal detalle de venta */}
       {viewingSale && (() => {
         const sale = viewingSale;
-        const baseImponible = getSaleBaseAmount(sale);
-        const igv = getSaleIgv(sale);
+        const { baseImponible, igv } = saleDisplayTaxAmounts(sale, id => productMap.get(id)?.taxType);
         const paymentLabel = sale.isCredit
           ? 'Crédito'
           : sale.payments && sale.payments.length > 0
@@ -1391,7 +1383,7 @@ export function SalesPage() {
             })),
             payments: (sale.payments || []).map((p) => ({
               methodName: p.paymentMethodName,
-              amount: sale.currency === 'USD' && p.amountUsd != null ? p.amountUsd : p.amount,
+              amount: salePaymentAmount(sale, p),
             })),
             isCredit: sale.isCredit,
             creditName: sale.creditName,
@@ -1440,7 +1432,7 @@ export function SalesPage() {
                   const sym = saleSym(sale);
                   const totalDisplay = saleDispTotal(sale);
                   const anticipo = sale.isCredit
-                    ? (sale.payments || []).reduce((s: number, p: any) => s + (isUsd && p.amountUsd != null ? p.amountUsd : (p.amount || 0)), 0)
+                    ? (sale.payments || []).reduce((s: number, p: any) => s + (salePaymentAmount(sale, p)), 0)
                     : totalDisplay;
                   const pendienteCredito = sale.isCredit ? Math.max(0, totalDisplay - anticipo) : 0;
                   return (

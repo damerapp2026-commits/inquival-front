@@ -1,3 +1,4 @@
+import { saleDisplayTotal as saleDispTotal, saleItemPrice as itemDispPrice, saleItemSubtotal as itemDispSub, salePaymentAmount, saleDisplayTaxAmounts } from '../utils/saleCurrency';
 import React, { useState, useMemo } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
@@ -18,15 +19,7 @@ import { EditSaleItemsModal } from './EditSaleItemsModal';
 import type { Sale, SalePayment, Company, Product, Client, PriceTier, Stock } from '../../../shared/types';
 
 function saleSym(s: { currency?: string }): string { return s.currency === 'USD' ? '$' : 'S/'; }
-function saleDispTotal(s: { currency?: string; total: number; totalUsd?: number }): number {
-  return s.currency === 'USD' && s.totalUsd != null ? s.totalUsd : s.total;
-}
-function itemDispPrice(s: { currency?: string }, item: { unitPrice: number; unitPriceUsd?: number }): number {
-  return s.currency === 'USD' && item.unitPriceUsd != null ? item.unitPriceUsd : item.unitPrice;
-}
-function itemDispSub(s: { currency?: string }, item: { subtotal: number; subtotalUsd?: number }): number {
-  return s.currency === 'USD' && item.subtotalUsd != null ? item.subtotalUsd : item.subtotal;
-}
+
 
 interface SaleDetailModalProps {
   saleId: string | null;
@@ -105,17 +98,6 @@ export function SaleDetailModal({ saleId, onClose, userRole }: SaleDetailModalPr
     || (s.sellerId ? sellerNameById[s.sellerId] : '')
     || (s.createdBy ? sellerNameById[s.createdBy] : '')
     || 'Sin asignar';
-  const getSaleBaseAmount = (s: Sale) => {
-    const base = s.items.reduce((sum: number, item: any) => {
-      const product = productMap.get(item.productId);
-      const taxType = (product as any)?.taxType || 'GRAVADO';
-      const b = taxType === 'GRAVADO' ? (item.subtotal / 1.18) : item.subtotal;
-      return sum + b;
-    }, 0);
-    return Math.round(base * 100) / 100;
-  };
-  const getSaleIgv = (s: Sale) => Math.round((s.total - getSaleBaseAmount(s)) * 100) / 100;
-
   if (!saleId) return null;
 
   if (isLoading || !sale) {
@@ -129,8 +111,7 @@ export function SaleDetailModal({ saleId, onClose, userRole }: SaleDetailModalPr
     );
   }
 
-  const baseImponible = getSaleBaseAmount(sale);
-  const igv = getSaleIgv(sale);
+  const { baseImponible, igv } = saleDisplayTaxAmounts(sale, id => productMap.get(id)?.taxType);
   const paymentLabel = sale.isCredit
     ? 'Crédito'
     : sale.payments && sale.payments.length > 0
@@ -185,7 +166,7 @@ export function SaleDetailModal({ saleId, onClose, userRole }: SaleDetailModalPr
       })),
       payments: (sale.payments || []).map((p: SalePayment) => ({
         methodName: p.paymentMethodName,
-        amount: sale.currency === 'USD' && p.amountUsd != null ? p.amountUsd : p.amount,
+        amount: salePaymentAmount(sale, p),
       })),
       isCredit: sale.isCredit,
       creditName: sale.creditName,
@@ -233,7 +214,7 @@ export function SaleDetailModal({ saleId, onClose, userRole }: SaleDetailModalPr
               const sym = saleSym(sale);
               const totalDisplay = saleDispTotal(sale);
               const anticipo = sale.isCredit
-                ? (sale.payments || []).reduce((s: number, p: SalePayment) => s + (isUsd && p.amountUsd != null ? p.amountUsd : (p.amount || 0)), 0)
+                ? (sale.payments || []).reduce((s: number, p: SalePayment) => s + (salePaymentAmount(sale, p)), 0)
                 : totalDisplay;
               const pendienteCredito = sale.isCredit ? Math.max(0, totalDisplay - anticipo) : 0;
               return (
