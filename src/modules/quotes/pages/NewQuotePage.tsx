@@ -22,6 +22,9 @@ import { parseLegacyQuoteNotes } from '../utils/quoteDetails';
 const IGV_RATE = 0.18;
 type DocType = 'DNI' | 'RUC' | 'CE' | 'OTRO';
 
+const normalizeProductSearch = (value: string) =>
+  value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
 const toDateKey = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
@@ -70,7 +73,7 @@ export function NewQuotePage() {
 
   const preload = (location.state as { cart?: CartPreload } | null)?.cart;
 
-  const { data: productsData } = useProducts({ limit: 10000 });
+  const { data: productsData, isPending: productsLoading, isError: productsError, refetch: refetchProducts } = useProducts({ limit: 10000 }, { allPages: true });
   const { data: companiesData } = useCompanies();
   const { data: fiscalEntitiesData, isLoading: fiscalEntitiesLoading, isError: fiscalEntitiesError, refetch: refetchFiscalEntities } = useFiscalEntities();
   const { data: clientsData } = useClients({ limit: 500 });
@@ -377,11 +380,13 @@ export function NewQuotePage() {
   };
 
   const productOptions = useMemo(() => {
-    const q = productSearch.trim().toLowerCase();
+    const q = normalizeProductSearch(productSearch);
     if (q.length < 2) return [];
-    return products
-      .filter((p) => p.name.toLowerCase().includes(q) || (p.activeIngredient || '').toLowerCase().includes(q))
-      .slice(0, 12);
+    const terms = q.split(/\s+/);
+    return products.filter((p) => {
+      const text = normalizeProductSearch(`${p.name} ${p.activeIngredient || ''}`);
+      return terms.every((term) => text.includes(term));
+    });
   }, [productSearch, products]);
 
   const pickClient = (c: Client) => {
@@ -833,6 +838,7 @@ export function NewQuotePage() {
                       <div className="relative">
                         <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                         <input
+                          aria-label={`Buscar producto de la línea ${idx + 1}`}
                           value={searchOpenForLine === idx ? productSearch : line.name}
                           onChange={(e) => { setSearchOpenForLine(idx); setProductSearch(e.target.value); }}
                           onFocus={() => { setSearchOpenForLine(idx); setProductSearch(''); }}
@@ -840,27 +846,41 @@ export function NewQuotePage() {
                           className="w-full pl-9 pr-3 py-2.5 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary-500"
                         />
                       </div>
-                      {searchOpenForLine === idx && productOptions.length > 0 && (
-                        <div className="absolute z-20 left-0 right-0 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg max-h-64 overflow-y-auto">
-                          {productOptions.map((p) => {
-                            const lineTierId = lines[idx]?.tierOverride || tierId;
-                            const price = lineTierId ? resolvePrice(p, lineTierId) ?? 0 : 0;
-                            return (
-                              <button
-                                key={p.id}
-                                type="button"
-                                onMouseDown={(e) => { e.preventDefault(); pickProduct(idx, p); }}
-                                className="w-full text-left px-3 py-2 hover:bg-primary-50 border-b border-gray-50 last:border-0"
-                              >
-                                <div className="text-sm font-medium text-gray-800">{p.name}</div>
-                                <div className="text-xs text-gray-400 flex items-center gap-2 mt-0.5">
-                                  <span>{p.unit}</span>
-                                  <span>·</span>
-                                  <span className="text-primary-600 font-medium">{currSymbol} {price.toFixed(2)}</span>
-                                </div>
-                              </button>
-                            );
-                          })}
+                      {searchOpenForLine === idx && productSearch.trim().length >= 2 && (
+                        <div role="region" aria-label="Resultados de productos" className="absolute z-20 left-0 right-0 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg max-h-64 overflow-y-auto">
+                          {productsLoading ? (
+                            <p role="status" className="px-3 py-3 text-sm text-gray-500">Cargando productos…</p>
+                          ) : productsError ? (
+                            <div className="px-3 py-3 text-sm text-red-600">
+                              <p>No se pudieron cargar los productos.</p>
+                              <button type="button" onClick={() => refetchProducts()} className="mt-1 font-medium underline">Reintentar</button>
+                            </div>
+                          ) : productOptions.length === 0 ? (
+                            <p role="status" className="px-3 py-3 text-sm text-gray-500">No hay productos activos que coincidan con la búsqueda.</p>
+                          ) : (
+                            <>
+                              <p role="status" className="sticky top-0 bg-white px-3 py-2 text-xs text-gray-500 border-b border-gray-100">{productOptions.length} producto(s) encontrado(s)</p>
+                              {productOptions.map((p) => {
+                                const lineTierId = lines[idx]?.tierOverride || tierId;
+                                const price = lineTierId ? resolvePrice(p, lineTierId) ?? 0 : 0;
+                                return (
+                                  <button
+                                    key={p.id}
+                                    type="button"
+                                    onMouseDown={(e) => { e.preventDefault(); pickProduct(idx, p); }}
+                                    className="w-full text-left px-3 py-2 hover:bg-primary-50 border-b border-gray-50 last:border-0"
+                                  >
+                                    <div className="text-sm font-medium text-gray-800">{p.name}</div>
+                                    <div className="text-xs text-gray-400 flex items-center gap-2 mt-0.5">
+                                      <span>{p.unit}</span>
+                                      <span>·</span>
+                                      <span className="text-primary-600 font-medium">{currSymbol} {price.toFixed(2)}</span>
+                                    </div>
+                                  </button>
+                                );
+                              })}
+                            </>
+                          )}
                         </div>
                       )}
                     </div>
