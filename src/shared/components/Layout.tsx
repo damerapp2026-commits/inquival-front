@@ -192,13 +192,13 @@ export function Layout() {
 
         <div className={`flex items-center h-20 border-b border-gray-100 ${collapsed ? 'lg:justify-center lg:px-0 px-4 justify-between' : 'px-4 justify-between'}`}>
           <div className={`flex items-center gap-2 ${collapsed ? 'lg:hidden' : ''}`}>
-            <img src="/pwa-192x192.png" alt="Inquiven" className="w-14 h-14 object-contain" />
+            <img src="/branding/logo-inquiven-hojas.png" alt="Inquiven" className="w-[88px] h-auto" />
             <span className="text-xl font-bold text-green-800 tracking-wide">INQUIVEN</span>
           </div>
           <img
-            src="/pwa-192x192.png"
-            alt="Inquival"
-            className={`hidden ${collapsed ? 'lg:block' : ''} w-12 h-12 object-contain`}
+            src="/branding/logo-inquiven-completo.png"
+            alt="Inquiven"
+            className={`hidden ${collapsed ? 'lg:block' : ''} w-14 h-auto`}
           />
           <button onClick={() => setMobileOpen(false)} className="lg:hidden text-gray-500 hover:text-gray-700">
             <X size={20} />
@@ -281,9 +281,9 @@ export function Layout() {
         <header className="h-20 bg-primary-600 flex items-center justify-between px-4 lg:px-6">
           <div className="flex items-center gap-2">
             <img
-              src="/pwa-192x192.png"
+              src="/branding/logo-inquiven-completo.png"
               alt="Inquiven"
-              className="lg:hidden w-12 h-12 object-contain bg-white rounded-lg p-1"
+              className="lg:hidden w-16 h-12 object-contain bg-white rounded-lg p-1"
             />
             <span className="hidden sm:inline lg:hidden text-white text-lg font-bold tracking-wide">INQUIVEN</span>
           </div>
