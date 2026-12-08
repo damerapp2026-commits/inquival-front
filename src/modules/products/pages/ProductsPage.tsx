@@ -1020,7 +1020,7 @@ export function ProductsPage() {
       <Modal isOpen={showCatalogTypeModal} onClose={() => setShowCatalogTypeModal(false)} title="Generar catálogo PDF" size="lg">
         <div className="space-y-5">
           <p className="text-sm text-gray-600">
-            Elige cómo presentar tus productos. Ambos formatos usan letra más grande y los filtros activos del listado
+            Elige cómo presentar tus productos. Ambos formatos son compactos y usan los filtros activos del listado
             {hasProductFilters
               ? ` (${products.length} producto${products.length === 1 ? '' : 's'}).`
               : ' (catálogo completo).'}
@@ -1041,7 +1041,7 @@ export function ProductsPage() {
                 <LayoutGrid size={20} />
               </div>
               <div className="font-bold text-gray-900 text-base mb-1">Con fotos</div>
-              <div className="text-sm text-gray-600 leading-relaxed">Dos productos por fila, fotos amplias y nombres destacados. Presentación comercial para tus clientes.</div>
+              <div className="text-sm text-gray-600 leading-relaxed">Tres productos por fila con foto, unos 12 por hoja. Presentación comercial para tus clientes.</div>
             </button>
             <button
               type="button"
@@ -1058,7 +1058,7 @@ export function ProductsPage() {
                 <ListIcon size={20} />
               </div>
               <div className="font-bold text-gray-900 text-base mb-1">Sin fotos</div>
-              <div className="text-sm text-gray-600 leading-relaxed">Una tabla clara con nombre, principio activo, laboratorio y presentación. Más fácil de leer e imprimir.</div>
+              <div className="text-sm text-gray-600 leading-relaxed">Una tabla compacta con nombre, principio activo, laboratorio y presentación. Unos 25 productos por hoja.</div>
             </button>
           </div>
           <div className="flex gap-3 justify-end pt-2 border-t border-gray-100">
