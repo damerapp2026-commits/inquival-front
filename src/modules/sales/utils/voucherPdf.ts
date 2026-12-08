@@ -1,4 +1,4 @@
-import { COMPANY_INFO } from '../../../config/companyInfo';
+import { COMPANY_INFO, getVoucherLogoUrl } from '../../../config/companyInfo';
 import { numberToWords } from '../../quotes/utils/numberToWords';
 import type { VoucherSnapshot } from '../components/VoucherPreviewModal';
 import { formatDateEs } from '../../../shared/utils/date.util';
@@ -24,20 +24,24 @@ function loadPdfMake() {
   return pdfMakePromise;
 }
 
-let logoPromise: Promise<string | null> | null = null;
-function loadLogoDataUrl(): Promise<string | null> {
-  if (!logoPromise) {
-    logoPromise = fetch(COMPANY_INFO.logoUrl)
-      .then((r) => (r.ok ? r.blob() : Promise.reject(new Error('logo not found'))))
-      .then((blob) => new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result as string);
-        reader.onerror = reject;
-        reader.readAsDataURL(blob);
-      }))
-      .catch(() => null);
-  }
-  return logoPromise;
+const logoPromises = new Map<string, Promise<string | null>>();
+function loadLogoDataUrl(logoUrl: string): Promise<string | null> {
+  const cached = logoPromises.get(logoUrl);
+  if (cached) return cached;
+  const promise = fetch(logoUrl)
+    .then((r) => (r.ok ? r.blob() : Promise.reject(new Error('logo not found'))))
+    .then((blob) => new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    }))
+    .catch(() => {
+      logoPromises.delete(logoUrl);
+      return null;
+    });
+  logoPromises.set(logoUrl, promise);
+  return promise;
 }
 
 export type VoucherFormat = 'TICKET' | 'A4' | 'A5';
@@ -572,7 +576,7 @@ function buildA5DocDef(sale: VoucherSnapshot, logoDataUrl: string | null): any {
 }
 
 async function buildPdf(sale: VoucherSnapshot, format: VoucherFormat) {
-  const [pdfMake, logoDataUrl] = await Promise.all([loadPdfMake(), loadLogoDataUrl()]);
+  const [pdfMake, logoDataUrl] = await Promise.all([loadPdfMake(), loadLogoDataUrl(getVoucherLogoUrl(sale.voucherType))]);
   if (format === 'A4') return pdfMake.createPdf(buildA4DocDef(sale, logoDataUrl));
   if (format === 'A5') return pdfMake.createPdf(buildA5DocDef(sale, logoDataUrl));
   return pdfMake.createPdf(buildTicketDocDef(sale, logoDataUrl));

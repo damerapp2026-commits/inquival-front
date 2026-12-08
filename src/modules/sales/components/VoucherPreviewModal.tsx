@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { X, FileText, Smartphone, FileText as FileIcon, Printer, ExternalLink, MessageCircle, Download, Loader2 } from 'lucide-react';
-import { COMPANY_INFO } from '../../../config/companyInfo';
+import { COMPANY_INFO, getVoucherLogoUrl } from '../../../config/companyInfo';
 import { displayVoucherNumber, downloadVoucherPdf, openVoucherPdf, printVoucherPdf, voucherSaleCondition, voucherTitle } from '../utils/voucherPdf';
 import { numberToWords } from '../../quotes/utils/numberToWords';
 import { saleService } from '../services/saleService';
@@ -79,6 +79,7 @@ function buildTicketHtml(sale: VoucherSnapshot): string {
   const number = displayVoucherNumber(sale);
   const title = voucherTitle(sale.voucherType).toUpperCase();
   const company = COMPANY_INFO;
+  const logoUrl = getVoucherLogoUrl(sale.voucherType);
   const isUsd = sale.currency === 'USD';
   const sym = isUsd ? '$' : 'S/';
   const totalDisplay = displayTotal(sale);
@@ -163,7 +164,7 @@ function buildTicketHtml(sale: VoucherSnapshot): string {
   ${CREDIT_NOTE_CSS}
 </style></head>
 <body>
-  ${company.logoUrl ? `<div class="logo-wrap"><img src="${escapeHtml(company.logoUrl)}" alt="" onerror="this.parentNode.style.display='none'" /></div>` : ''}
+  ${logoUrl ? `<div class="logo-wrap"><img src="${escapeHtml(logoUrl)}" alt="" onerror="this.parentNode.style.display='none'" /></div>` : ''}
   <div class="center bold lg">${escapeHtml(company.legalName)}</div>
   ${company.ruc ? `<div class="center muted">RUC ${escapeHtml(company.ruc)}</div>` : ''}
   ${company.address ? `<div class="center muted">${escapeHtml(company.address)}</div>` : ''}
@@ -208,6 +209,7 @@ function buildA4Html(sale: VoucherSnapshot, size: 'A4' | 'A5' = 'A4'): string {
   const number = displayVoucherNumber(sale);
   const title = voucherTitle(sale.voucherType).toUpperCase();
   const c = COMPANY_INFO;
+  const logoUrl = getVoucherLogoUrl(sale.voucherType);
   const headerName = c.legalName || 'INQUIVEN';
   const headerRuc = c.ruc || '—';
   const isUsd = sale.currency === 'USD';
@@ -349,7 +351,7 @@ function buildA4Html(sale: VoucherSnapshot, size: 'A4' | 'A5' = 'A4'): string {
 </style></head>
 <body>
   <div class="header">
-    <img src="${escapeHtml(c.logoUrl)}" alt="" style="width: 70px; height: 70px; object-fit: contain;" onerror="this.style.display='none'" />
+    <img src="${escapeHtml(logoUrl)}" alt="" style="width: 70px; height: 70px; object-fit: contain;" onerror="this.style.display='none'" />
     <div class="info">
       <div class="brand">${escapeHtml(headerName)}</div>
       ${c.address ? `<div class="detail">Dirección : ${escapeHtml(c.address)}</div>` : ''}

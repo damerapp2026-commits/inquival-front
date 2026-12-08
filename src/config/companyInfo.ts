@@ -1,4 +1,5 @@
 import { DEFAULT_BRANCH_ID, getActiveBranchId } from '../shared/utils/branchStorage';
+import { getTodayDateString } from '../shared/utils/date.util';
 export interface BankAccount {
   bank: string;
   currency: 'PEN' | 'USD';
@@ -53,6 +54,19 @@ const DEFAULT_COMPANY_INFO: CompanyInfo = {
 export const COMPANY_INFO: CompanyInfo = { ...DEFAULT_COMPANY_INFO,
   ...(getActiveBranchId() === DEFAULT_BRANCH_ID ? {} : { legalName: '', salesEmail: '', detraccionAccount: undefined }),
 };
+
+/** Christmas logo season: December 1 through January 6, Peru time. */
+function isChristmasSeason(): boolean {
+  const monthDay = getTodayDateString().slice(5);
+  return monthDay >= '12-01' || monthDay <= '01-06';
+}
+
+export function getVoucherLogoUrl(voucherType: string): string {
+  if (isChristmasSeason() && getActiveBranchId() === DEFAULT_BRANCH_ID && (voucherType === 'BOLETA' || voucherType === 'FACTURA')) {
+    return '/branding/logo-inquiven-navideno.png';
+  }
+  return COMPANY_INFO.logoUrl;
+}
 
 export function setCompanyInfo(next: Partial<CompanyInfo>): void {
   Object.assign(COMPANY_INFO, {
