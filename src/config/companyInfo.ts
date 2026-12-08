@@ -55,17 +55,17 @@ export const COMPANY_INFO: CompanyInfo = { ...DEFAULT_COMPANY_INFO,
   ...(getActiveBranchId() === DEFAULT_BRANCH_ID ? {} : { legalName: '', salesEmail: '', detraccionAccount: undefined }),
 };
 
-/** Christmas logo season: December 1 through January 6, Peru time. */
-function isChristmasSeason(): boolean {
+/** Christmas logo season for the app menu: December 1 through January 6, Peru time. */
+export function isChristmasSeason(): boolean {
   const monthDay = getTodayDateString().slice(5);
   return monthDay >= '12-01' || monthDay <= '01-06';
 }
 
-export function getVoucherLogoUrl(voucherType: string): string {
-  if (isChristmasSeason() && getActiveBranchId() === DEFAULT_BRANCH_ID && (voucherType === 'BOLETA' || voucherType === 'FACTURA')) {
-    return '/branding/logo-inquiven-navideno.png';
-  }
-  return COMPANY_INFO.logoUrl;
+// The app icons carry wide empty margins, so vouchers use the trimmed logo instead.
+const BUNDLED_LOGO_URLS = ['/pwa-192x192.png', '/pwa-512x512.png'];
+
+export function getVoucherLogoUrl(): string {
+  return BUNDLED_LOGO_URLS.includes(COMPANY_INFO.logoUrl) ? '/branding/logo-inquiven-completo.png' : COMPANY_INFO.logoUrl;
 }
 
 export function setCompanyInfo(next: Partial<CompanyInfo>): void {

@@ -112,7 +112,7 @@ function buildTicketDocDef(sale: VoucherSnapshot, logoDataUrl: string | null): a
 
   const content: any[] = [];
   if (logoDataUrl) {
-    content.push({ image: logoDataUrl, width: 90, alignment: 'center', margin: [0, 0, 0, 4] });
+    content.push({ image: logoDataUrl, fit: [130, 90], alignment: 'center', margin: [0, 0, 0, 4] });
   }
   content.push({ text: c.legalName, alignment: 'center', bold: true, fontSize: 11 });
   if (c.ruc) content.push({ text: `RUC ${c.ruc}`, alignment: 'center', fontSize: 8, color: '#555' });
@@ -405,7 +405,7 @@ function buildA4DocDef(sale: VoucherSnapshot, logoDataUrl: string | null, size: 
       {
         columns: [
           ...(logoDataUrl
-            ? [{ image: logoDataUrl, width: isA5 ? 72 : 70, margin: [0, isA5 ? 0 : 4, isA5 ? 8 : 10, 0] } as any]
+            ? [{ image: logoDataUrl, fit: isA5 ? [116, 72] : [113, 70], width: 'auto', margin: [0, isA5 ? 0 : 4, isA5 ? 8 : 10, 0] } as any]
             : []),
           {
             width: '*',
@@ -576,7 +576,7 @@ function buildA5DocDef(sale: VoucherSnapshot, logoDataUrl: string | null): any {
 }
 
 async function buildPdf(sale: VoucherSnapshot, format: VoucherFormat) {
-  const [pdfMake, logoDataUrl] = await Promise.all([loadPdfMake(), loadLogoDataUrl(getVoucherLogoUrl(sale.voucherType))]);
+  const [pdfMake, logoDataUrl] = await Promise.all([loadPdfMake(), loadLogoDataUrl(getVoucherLogoUrl())]);
   if (format === 'A4') return pdfMake.createPdf(buildA4DocDef(sale, logoDataUrl));
   if (format === 'A5') return pdfMake.createPdf(buildA5DocDef(sale, logoDataUrl));
   return pdfMake.createPdf(buildTicketDocDef(sale, logoDataUrl));

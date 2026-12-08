@@ -79,7 +79,7 @@ function buildTicketHtml(sale: VoucherSnapshot): string {
   const number = displayVoucherNumber(sale);
   const title = voucherTitle(sale.voucherType).toUpperCase();
   const company = COMPANY_INFO;
-  const logoUrl = getVoucherLogoUrl(sale.voucherType);
+  const logoUrl = getVoucherLogoUrl();
   const isUsd = sale.currency === 'USD';
   const sym = isUsd ? '$' : 'S/';
   const totalDisplay = displayTotal(sale);
@@ -209,7 +209,7 @@ function buildA4Html(sale: VoucherSnapshot, size: 'A4' | 'A5' = 'A4'): string {
   const number = displayVoucherNumber(sale);
   const title = voucherTitle(sale.voucherType).toUpperCase();
   const c = COMPANY_INFO;
-  const logoUrl = getVoucherLogoUrl(sale.voucherType);
+  const logoUrl = getVoucherLogoUrl();
   const headerName = c.legalName || 'INQUIVEN';
   const headerRuc = c.ruc || '—';
   const isUsd = sale.currency === 'USD';
@@ -351,7 +351,7 @@ function buildA4Html(sale: VoucherSnapshot, size: 'A4' | 'A5' = 'A4'): string {
 </style></head>
 <body>
   <div class="header">
-    <img src="${escapeHtml(logoUrl)}" alt="" style="width: 70px; height: 70px; object-fit: contain;" onerror="this.style.display='none'" />
+    <img src="${escapeHtml(logoUrl)}" alt="" style="height: 70px; width: auto; max-width: 125px; object-fit: contain;" onerror="this.style.display='none'" />
     <div class="info">
       <div class="brand">${escapeHtml(headerName)}</div>
       ${c.address ? `<div class="detail">Dirección : ${escapeHtml(c.address)}</div>` : ''}

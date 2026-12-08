@@ -13,6 +13,7 @@ import {
   FlaskConical, ArrowDownCircle, CreditCard,
 } from 'lucide-react';
 import type { AccountPayable, ProductLot } from '../types';
+import { isChristmasSeason } from '../../config/companyInfo';
 import { UpdateBanner } from './UpdateBanner';
 import { BranchSelector } from './BranchSelector';
 
@@ -77,6 +78,7 @@ const navSections: NavSection[] = [
 
 export function Layout() {
   const { user, logout } = useAuth();
+  const christmas = isChristmasSeason();
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -192,11 +194,15 @@ export function Layout() {
 
         <div className={`flex items-center h-20 border-b border-gray-100 ${collapsed ? 'lg:justify-center lg:px-0 px-4 justify-between' : 'px-4 justify-between'}`}>
           <div className={`flex items-center gap-2 ${collapsed ? 'lg:hidden' : ''}`}>
-            <img src="/branding/logo-inquiven-hojas.png" alt="Inquiven" className="w-[88px] h-auto" />
+            <img
+              src={christmas ? '/branding/logo-inquiven-navideno-hojas.png' : '/branding/logo-inquiven-hojas.png'}
+              alt="Inquiven"
+              className={christmas ? 'w-[100px] h-auto' : 'w-[88px] h-auto'}
+            />
             <span className="text-xl font-bold text-green-800 tracking-wide">INQUIVEN</span>
           </div>
           <img
-            src="/branding/logo-inquiven-completo.png"
+            src={christmas ? '/branding/logo-inquiven-navideno-recortado.png' : '/branding/logo-inquiven-completo.png'}
             alt="Inquiven"
             className={`hidden ${collapsed ? 'lg:block' : ''} w-14 h-auto`}
           />
@@ -281,7 +287,7 @@ export function Layout() {
         <header className="h-20 bg-primary-600 flex items-center justify-between px-4 lg:px-6">
           <div className="flex items-center gap-2">
             <img
-              src="/branding/logo-inquiven-completo.png"
+              src={christmas ? '/branding/logo-inquiven-navideno-recortado.png' : '/branding/logo-inquiven-completo.png'}
               alt="Inquiven"
               className="lg:hidden w-16 h-12 object-contain bg-white rounded-lg p-1"
             />
