@@ -35,6 +35,9 @@ export function ReturnSaleItemsModal({ sale, onClose, products, companies, price
   const [returned, setReturned] = useState<number[]>([]);
   const [replacements, setReplacements] = useState<ReplacementDraft[]>([]);
   const [reason, setReason] = useState('');
+  // Where the paid surplus goes: automatic (oldest first), one account first, or amounts typed by hand.
+  const [preferredCreditId, setPreferredCreditId] = useState('');
+  const [manualAmounts, setManualAmounts] = useState<Record<string, number> | null>(null);
   const returnMutation = useReturnSaleItems();
   const { data: credit, isLoading: creditLoading } = useCreditById(sale?.creditId || '');
   const { data: openCreditsData } = useOpenClientCredits(sale?.clientId || '');
@@ -44,6 +47,8 @@ export function ReturnSaleItemsModal({ sale, onClose, products, companies, price
     setReturned(sale.items.map(() => 0));
     setReplacements([]);
     setReason('');
+    setPreferredCreditId('');
+    setManualAmounts(null);
   }, [sale?.id]);
 
   const productById = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
@@ -79,17 +84,37 @@ export function ReturnSaleItemsModal({ sale, onClose, products, companies, price
     const surplus = round2(Math.max(0, paid - newCreditTotal));
     const newPending = round2(Math.max(0, newCreditTotal - paid));
 
-    // Oldest account first, the same order the server uses.
-    const allocations: { credit: CreditAccount; amount: number }[] = [];
+    // Automatic split: the chosen account first, then oldest first (the order the server uses).
+    const fillOrder = [...otherOpenCredits].sort((a, b) => Number(b.id === preferredCreditId) - Number(a.id === preferredCreditId));
+    const automatic = new Map<string, number>();
     let remaining = surplus;
-    for (const target of otherOpenCredits) {
+    for (const target of fillOrder) {
       if (remaining <= 0) break;
       const amount = round2(Math.min(remaining, target.pendingAmount));
-      allocations.push({ credit: target, amount });
+      automatic.set(target.id, amount);
       remaining = round2(remaining - amount);
     }
-    return { returnedValue, replacementValue, newTotal, paid, newCreditTotal, surplus, newPending, allocations, uncovered: remaining };
-  }, [sale, returned, replacements, credit, otherOpenCredits]);
+    const allocations = otherOpenCredits.map((target) => ({
+      credit: target,
+      amount: round2(manualAmounts ? manualAmounts[target.id] || 0 : automatic.get(target.id) || 0),
+    }));
+    const distributed = round2(allocations.reduce((sum, a) => sum + a.amount, 0));
+    const capacity = round2(otherOpenCredits.reduce((sum, c) => sum + c.pendingAmount, 0));
+    return {
+      returnedValue, replacementValue, newTotal, paid, newCreditTotal, surplus, newPending, allocations,
+      /** Surplus still without an account (negative when more than the surplus was typed). */
+      undistributed: round2(surplus - distributed),
+      /** Surplus that does not fit in the client's other accounts at all. */
+      uncovered: round2(Math.max(0, surplus - capacity)),
+      overAccount: allocations.some((a) => a.amount < 0 || a.amount > a.credit.pendingAmount + 0.001),
+    };
+  }, [sale, returned, replacements, credit, otherOpenCredits, preferredCreditId, manualAmounts]);
+
+  // Amounts typed by hand only make sense for the surplus they were typed for.
+  const surplusAmount = summary?.surplus ?? 0;
+  useEffect(() => {
+    setManualAmounts(null);
+  }, [surplusAmount]);
 
   if (!sale || !summary) return null;
 
@@ -144,7 +169,7 @@ export function ReturnSaleItemsModal({ sale, onClose, products, companies, price
   const creditMissing = !sale.creditId || (!creditLoading && !credit);
   const reasonOk = reason.trim().length >= 5;
   const canSave = anyReturned && !returnsEverything && !invalidReturn && !incompleteReplacement && !overStock
-    && !creditMissing && !creditLoading && summary.newCreditTotal >= 0 && summary.uncovered <= 0 && reasonOk && !returnMutation.isPending;
+    && !creditMissing && !creditLoading && summary.newCreditTotal >= 0 && summary.uncovered <= 0 && Math.abs(summary.undistributed) < 0.005 && !summary.overAccount && reasonOk && !returnMutation.isPending;
 
   const handleSave = async () => {
     if (!canSave) return;
@@ -153,7 +178,7 @@ export function ReturnSaleItemsModal({ sale, onClose, products, companies, price
         id: sale.id,
         returns: returned.map((quantity, originalIndex) => ({ originalIndex, quantity })).filter((r) => r.quantity > 0),
         replacements: splitByWarehouse(),
-        surplusAllocations: summary.allocations.map((a) => ({ creditId: a.credit.id, amount: a.amount })),
+        surplusAllocations: summary.allocations.filter((a) => a.amount > 0).map((a) => ({ creditId: a.credit.id, amount: a.amount })),
         reason: reason.trim(),
       });
       onClose();
@@ -161,6 +186,20 @@ export function ReturnSaleItemsModal({ sale, onClose, products, companies, price
       // The hook already shows the server message.
     }
   };
+
+  const canChooseAccount = otherOpenCredits.length > 1;
+  const customSplit = !!preferredCreditId || !!manualAmounts;
+  const setAllocation = (creditId: string, amount: number) =>
+    setManualAmounts({ ...Object.fromEntries(summary.allocations.map((a) => [a.credit.id, a.amount])), [creditId]: amount });
+  const applyAllTo = (creditId: string) => {
+    setPreferredCreditId(creditId);
+    setManualAmounts(null);
+  };
+  const resetSplit = () => {
+    setPreferredCreditId('');
+    setManualAmounts(null);
+  };
+  const splitProblem = summary.uncovered > 0 || summary.overAccount || Math.abs(summary.undistributed) >= 0.005;
 
   const inputClass = 'w-full px-2 py-1.5 border border-gray-200 rounded text-sm focus:outline-none focus:ring-2 focus:ring-primary-200';
 
@@ -313,11 +352,12 @@ export function ReturnSaleItemsModal({ sale, onClose, products, companies, price
           </div>
 
           {summary.surplus > 0 && (
-            <div className={`rounded-lg border p-3 text-sm ${summary.uncovered > 0 ? 'border-red-200 bg-red-50' : 'border-emerald-200 bg-emerald-50'}`}>
-              <div className={`font-semibold ${summary.uncovered > 0 ? 'text-red-700' : 'text-emerald-800'}`}>
+            <div className={`rounded-lg border p-3 text-sm ${splitProblem ? 'border-red-200 bg-red-50' : 'border-emerald-200 bg-emerald-50'}`}>
+              <div className={`font-semibold ${splitProblem ? 'text-red-700' : 'text-emerald-800'}`}>
                 Saldo a favor del cliente: {money(summary.surplus)}
               </div>
-              {summary.allocations.length > 0 && (
+
+              {!canChooseAccount && summary.allocations.length > 0 && (
                 <ul className="mt-2 space-y-1 text-gray-700">
                   {summary.allocations.map((a) => (
                     <li key={a.credit.id} className="flex items-center justify-between gap-3">
@@ -330,11 +370,76 @@ export function ReturnSaleItemsModal({ sale, onClose, products, companies, price
                   ))}
                 </ul>
               )}
+
+              {canChooseAccount && (
+                <div className="mt-2">
+                  <div className="flex items-center justify-between gap-3 mb-2">
+                    <span className="text-gray-700">¿A qué cuenta se abona? Elige una o escribe los montos.</span>
+                    {customSplit && (
+                      <button type="button" onClick={resetSplit} className="text-xs font-medium text-primary-600 hover:text-primary-800 whitespace-nowrap">
+                        Repartir automático
+                      </button>
+                    )}
+                  </div>
+                  <ul className="space-y-2">
+                    {summary.allocations.map((a) => {
+                      const tooMuch = a.amount > a.credit.pendingAmount + 0.001;
+                      return (
+                        <li key={a.credit.id} className={`rounded-lg border bg-white px-3 py-2 ${a.amount > 0 ? 'border-emerald-300' : 'border-gray-200'}`}>
+                          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                            <div className="min-w-0">
+                              <div className="font-medium text-gray-800 break-words">{creditAccountLabel(a.credit)}</div>
+                              <div className="text-xs text-gray-500">
+                                Debe {money(a.credit.pendingAmount)}{a.credit.createdAt ? ` · del ${new Date(a.credit.createdAt).toLocaleDateString('es-PE')}` : ''}
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs text-gray-500">S/</span>
+                              <input
+                                type="number"
+                                min="0"
+                                max={a.credit.pendingAmount}
+                                step="0.01"
+                                value={a.amount || ''}
+                                placeholder="0.00"
+                                aria-label={`Monto para ${creditAccountLabel(a.credit)}`}
+                                onChange={(e) => setAllocation(a.credit.id, parseFloat(e.target.value) || 0)}
+                                className={`w-24 px-2 py-1 border rounded text-sm text-right focus:outline-none focus:ring-2 ${tooMuch ? 'border-red-300 focus:ring-red-200' : 'border-gray-200 focus:ring-primary-200'}`}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => applyAllTo(a.credit.id)}
+                                className="text-xs font-medium text-primary-600 hover:text-primary-800 whitespace-nowrap"
+                              >
+                                Todo aquí
+                              </button>
+                            </div>
+                          </div>
+                          {tooMuch && <p className="mt-1 text-xs text-red-600">Esta cuenta solo debe {money(a.credit.pendingAmount)}.</p>}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {summary.uncovered <= 0 && summary.undistributed >= 0.005 && (
+                    <p className="mt-2 flex items-start gap-2 text-red-700">
+                      <AlertCircle size={15} className="mt-0.5 flex-shrink-0" />
+                      Falta repartir {money(summary.undistributed)} del saldo.
+                    </p>
+                  )}
+                  {summary.undistributed <= -0.005 && (
+                    <p className="mt-2 flex items-start gap-2 text-red-700">
+                      <AlertCircle size={15} className="mt-0.5 flex-shrink-0" />
+                      Repartiste {money(-summary.undistributed)} de más. El total debe ser {money(summary.surplus)}.
+                    </p>
+                  )}
+                </div>
+              )}
+
               {summary.uncovered > 0 && (
                 <p className="mt-2 flex items-start gap-2 text-red-700">
                   <AlertCircle size={15} className="mt-0.5 flex-shrink-0" />
                   <span>
-                    {summary.allocations.length > 0
+                    {otherOpenCredits.length > 0
                       ? `Sobran ${money(summary.uncovered)} que no tienen dónde aplicarse.`
                       : 'El cliente no tiene otras cuentas pendientes donde aplicar este saldo.'}{' '}
                     Agrega un producto de cambio para cubrirlo.
