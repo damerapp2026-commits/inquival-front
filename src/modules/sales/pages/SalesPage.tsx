@@ -23,6 +23,7 @@ import { Plus, Receipt, Trash2, Eye, CalendarDays, HandshakeIcon, RotateCcw, XCi
 import toast from 'react-hot-toast';
 import { VoucherPreviewModal, type VoucherSnapshot, resolveClientLocation } from '../components/VoucherPreviewModal';
 import { EditSaleItemsModal } from '../components/EditSaleItemsModal';
+import { ReturnSaleItemsModal } from '../components/ReturnSaleItemsModal';
 import { ClientSalesHistoryModal } from '../components/ClientSalesHistoryModal';
 import type { Sale, Loan, Company, Product, ProductPrice, Client, PriceTier, PaymentMethod, Stock } from '../../../shared/types';
 import { formatDateEs, getMonthRange } from '../../../shared/utils/date.util';
@@ -239,6 +240,7 @@ export function SalesPage() {
   const [voucherPreview, setVoucherPreview] = useState<VoucherSnapshot | null>(null);
   const [successSale, setSuccessSale] = useState<VoucherSnapshot | null>(null);
   const [editingSale, setEditingSale] = useState<Sale | null>(null);
+  const [returningSale, setReturningSale] = useState<Sale | null>(null);
 
   const [form, setForm] = useState({
     clientId: '',
@@ -1631,6 +1633,15 @@ export function SalesPage() {
                     Editar items
                   </button>
                 )}
+                {!sale.isCancelled && user?.role === 'ADMIN' && sale.isCredit && !sale.isCourtesy && sale.currency !== 'USD' && (
+                  <button
+                    type="button"
+                    onClick={() => { setReturningSale(sale); setViewingSale(null); }}
+                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition-colors text-sm font-semibold"
+                  >
+                    Devolución / cambio
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setViewingSale(null)}
@@ -1655,6 +1666,15 @@ export function SalesPage() {
         stockByCompanyMap={stockQtyByCompany}
         userRole={user?.role}
         sellerOptions={sellers.map((s: any) => ({ id: s.id, name: s.fullName || s.username }))}
+      />
+
+      <ReturnSaleItemsModal
+        sale={returningSale}
+        onClose={() => setReturningSale(null)}
+        products={products}
+        companies={activeCompanies}
+        priceTiers={Array.isArray(priceTiers) ? priceTiers : []}
+        stockByCompanyMap={stockQtyByCompany}
       />
 
       {/* Modal éxito post-venta */}

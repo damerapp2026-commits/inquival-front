@@ -39,6 +39,24 @@ export function useUpdateSaleItems() {
     },
   });
 }
+export function useReturnSaleItems() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: saleService.returnItems,
+    onSuccess: (result: any) => {
+      for (const key of ['sales', 'sale', 'stock', 'credit-accounts', 'credits', 'credit']) {
+        qc.invalidateQueries({ queryKey: [key] });
+      }
+      toast.success(result?.surplus > 0
+        ? `Devolución registrada. S/ ${Number(result.surplus).toFixed(2)} pasaron a otras cuentas del cliente`
+        : 'Devolución registrada');
+    },
+    onError: (err: any) => {
+      const msg = err.response?.data?.message;
+      toast.error(Array.isArray(msg) ? msg[0] : msg || 'Error al registrar la devolución');
+    },
+  });
+}
 export function useUpdateSaleDate() {
   const qc = useQueryClient();
   return useMutation({

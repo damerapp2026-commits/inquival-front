@@ -103,7 +103,7 @@ export interface CashRegisterPeriodSummary {
   hasUsdEntries: boolean;
 }
 
-export interface CreditPayment { id: string; amount: number; currency?: 'PEN' | 'USD'; paymentCurrency?: 'PEN' | 'USD'; receivedAmount?: number; exchangeRate?: number; paymentDate: string; paymentMethodId?: string; paymentMethodName?: string; cashRegisterEntryId?: string; notes?: string; receivedBy?: string; receivedByName?: string; paymentGroupId?: string; }
+export interface CreditPayment { id: string; amount: number; currency?: 'PEN' | 'USD'; paymentCurrency?: 'PEN' | 'USD'; receivedAmount?: number; exchangeRate?: number; paymentDate: string; paymentMethodId?: string; paymentMethodName?: string; cashRegisterEntryId?: string; notes?: string; receivedBy?: string; receivedByName?: string; paymentGroupId?: string; returnTransferId?: string; }
 export interface CreditSaleDetail { saleId: string; saleNumber?: string; date: string; total: number; currency?: 'PEN' | 'USD'; exchangeRate?: number; totalUsd?: number; items: { productId: string; productName: string; companyId: string; companyName: string; priceTier?: string; quantity: number; unitPrice: number; subtotal: number; unitPriceUsd?: number; subtotalUsd?: number; }[]; }
 export interface CreditAccount { id: string; clientId: string; name?: string; saleIds: string[]; saleDetails?: CreditSaleDetail[]; totalAmount: number; paidAmount: number; pendingAmount: number; currency?: 'PEN' | 'USD'; exchangeRate?: number; totalAmountPen?: number; status: 'PENDING' | 'PARTIAL' | 'PAID'; payments: CreditPayment[]; dueDate?: string; createdBy?: string; createdAt: string; }
 

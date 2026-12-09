@@ -688,14 +688,18 @@ export function CreditsPage({ asTab = false }: { asTab?: boolean }) {
                       </div>
                       <div className="flex items-center gap-2 flex-shrink-0">
                         {p.receivedByName && <span className="text-xs text-gray-400">por {p.receivedByName}</span>}
-                        <button
-                          type="button"
-                          onClick={() => setEditPayment(p)}
-                          title="Editar abono"
-                          className="p-1 rounded hover:bg-white text-gray-500 hover:text-primary-600"
-                        >
-                          <Edit2 size={13} />
-                        </button>
+                        {p.returnTransferId ? (
+                          <span className="text-xs text-gray-500 text-right max-w-[260px]">{p.notes}</span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setEditPayment(p)}
+                            title="Editar abono"
+                            className="p-1 rounded hover:bg-white text-gray-500 hover:text-primary-600"
+                          >
+                            <Edit2 size={13} />
+                          </button>
+                        )}
                       </div>
                     </div>
                   ))}
