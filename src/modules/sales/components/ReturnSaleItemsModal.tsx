@@ -18,7 +18,6 @@ interface ReturnSaleItemsModalProps {
 
 interface ReplacementDraft {
   productId: string;
-  companyId: string;
   priceTier: string;
   quantity: number;
   unitPrice: number;
@@ -26,7 +25,7 @@ interface ReplacementDraft {
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const money = (n: number) => `S/ ${n.toFixed(2)}`;
-const emptyReplacement = (): ReplacementDraft => ({ productId: '', companyId: '', priceTier: '', quantity: 0, unitPrice: 0 });
+const emptyReplacement = (): ReplacementDraft => ({ productId: '', priceTier: '', quantity: 0, unitPrice: 0 });
 
 /**
  * Product return on a credit sale, with an optional exchange for other products.
@@ -48,7 +47,17 @@ export function ReturnSaleItemsModal({ sale, onClose, products, companies, price
   }, [sale?.id]);
 
   const productById = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
-  const companyById = useMemo(() => new Map(companies.map((c) => [c.id, c])), [companies]);
+  // Stock is handled in general: the total across warehouses, without asking which one.
+  const totalStock = useMemo(() => {
+    const totals = new Map<string, number>();
+    for (const company of companies) {
+      stockByCompanyMap[company.id]?.forEach((quantity, productId) => {
+        if (quantity > 0) totals.set(productId, round2((totals.get(productId) || 0) + quantity));
+      });
+    }
+    return totals;
+  }, [companies, stockByCompanyMap]);
+  const productsWithStock = useMemo(() => products.filter((p) => (totalStock.get(p.id) || 0) > 0), [products, totalStock]);
 
   const otherOpenCredits: CreditAccount[] = useMemo(() => {
     const list: CreditAccount[] = Array.isArray(openCreditsData) ? openCreditsData : [];
@@ -91,10 +100,6 @@ export function ReturnSaleItemsModal({ sale, onClose, products, companies, price
     setReplacements((prev) => prev.map((row, i) => {
       if (i !== idx) return row;
       const next = { ...row, ...patch };
-      if ('companyId' in patch && patch.companyId !== row.companyId) {
-        next.productId = '';
-        next.unitPrice = 0;
-      }
       if (('productId' in patch || 'priceTier' in patch) && next.productId && next.priceTier) {
         const price = priceFor(next.productId, next.priceTier);
         if (price !== undefined) next.unitPrice = price;
@@ -103,18 +108,39 @@ export function ReturnSaleItemsModal({ sale, onClose, products, companies, price
     }));
   };
 
-  const productsInCompany = (companyId: string) => {
-    const stock = stockByCompanyMap[companyId];
-    if (!stock) return [];
-    return products.filter((p) => (stock.get(p.id) || 0) > 0);
+  const stockOf = (row: ReplacementDraft) => totalStock.get(row.productId) || 0;
+  const requestedOf = (productId: string) => round2(replacements.reduce((sum, r) => sum + (r.productId === productId ? r.quantity : 0), 0));
+
+  /** Takes each exchanged product from the warehouses that hold it, fullest first. */
+  const splitByWarehouse = () => {
+    const left = new Map<string, number>();
+    const lines: { productId: string; companyId: string; priceTier: string; quantity: number; unitPrice: number }[] = [];
+    for (const row of replacements) {
+      const sources = companies
+        .map((c) => {
+          const key = `${row.productId}:${c.id}`;
+          if (!left.has(key)) left.set(key, stockByCompanyMap[c.id]?.get(row.productId) || 0);
+          return { companyId: c.id, key };
+        })
+        .sort((a, b) => (left.get(b.key) || 0) - (left.get(a.key) || 0));
+      let pending = Number(row.quantity);
+      for (const source of sources) {
+        const available = left.get(source.key) || 0;
+        if (pending <= 0 || available <= 0) continue;
+        const quantity = round2(Math.min(pending, available));
+        lines.push({ productId: row.productId, companyId: source.companyId, priceTier: row.priceTier, quantity, unitPrice: Number(row.unitPrice) });
+        left.set(source.key, round2(available - quantity));
+        pending = round2(pending - quantity);
+      }
+    }
+    return lines;
   };
-  const stockOf = (row: ReplacementDraft) => stockByCompanyMap[row.companyId]?.get(row.productId) || 0;
 
   const anyReturned = returned.some((q) => q > 0);
   const returnsEverything = sale.items.every((item, idx) => (returned[idx] || 0) >= item.quantity) && replacements.length === 0;
   const invalidReturn = sale.items.some((item, idx) => (returned[idx] || 0) < 0 || (returned[idx] || 0) > item.quantity);
-  const incompleteReplacement = replacements.some((r) => !r.productId || !r.companyId || !r.priceTier || r.quantity <= 0 || r.unitPrice < 0);
-  const overStock = replacements.some((r) => r.productId && r.companyId && r.quantity > stockOf(r));
+  const incompleteReplacement = replacements.some((r) => !r.productId || !r.priceTier || r.quantity <= 0 || r.unitPrice < 0);
+  const overStock = replacements.some((r) => r.productId && requestedOf(r.productId) > stockOf(r));
   const creditMissing = !sale.creditId || (!creditLoading && !credit);
   const reasonOk = reason.trim().length >= 5;
   const canSave = anyReturned && !returnsEverything && !invalidReturn && !incompleteReplacement && !overStock
@@ -126,7 +152,7 @@ export function ReturnSaleItemsModal({ sale, onClose, products, companies, price
       await returnMutation.mutateAsync({
         id: sale.id,
         returns: returned.map((quantity, originalIndex) => ({ originalIndex, quantity })).filter((r) => r.quantity > 0),
-        replacements: replacements.map((r) => ({ ...r, quantity: Number(r.quantity), unitPrice: Number(r.unitPrice) })),
+        replacements: splitByWarehouse(),
         surplusAllocations: summary.allocations.map((a) => ({ creditId: a.credit.id, amount: a.amount })),
         reason: reason.trim(),
       });
@@ -216,26 +242,17 @@ export function ReturnSaleItemsModal({ sale, onClose, products, companies, price
             <div className="space-y-2">
               {replacements.map((row, idx) => {
                 const available = stockOf(row);
-                const exceeds = !!row.productId && row.quantity > available;
+                const exceeds = !!row.productId && requestedOf(row.productId) > available;
                 return (
                   <div key={idx} className="border border-gray-200 rounded-lg p-3 bg-gray-50/60">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
-                      <div>
-                        <label className="block text-xs text-gray-500 mb-1">Almacén</label>
-                        <select value={row.companyId} onChange={(e) => updateReplacement(idx, { companyId: e.target.value })} className={`${inputClass} bg-white`}>
-                          <option value="">Seleccionar...</option>
-                          {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-xs text-gray-500 mb-1">Producto</label>
-                        <SearchableSelect
-                          options={productsInCompany(row.companyId).map((p) => ({ value: p.id, label: p.name, sublabel: p.activeIngredient }))}
-                          value={row.productId}
-                          onChange={(v) => updateReplacement(idx, { productId: v })}
-                          placeholder={row.companyId ? 'Buscar producto o ingrediente...' : 'Selecciona almacén primero'}
-                        />
-                      </div>
+                    <div className="mb-2">
+                      <label className="block text-xs text-gray-500 mb-1">Producto</label>
+                      <SearchableSelect
+                        options={productsWithStock.map((p) => ({ value: p.id, label: p.name, sublabel: p.activeIngredient }))}
+                        value={row.productId}
+                        onChange={(v) => updateReplacement(idx, { productId: v })}
+                        placeholder="Buscar producto o ingrediente..."
+                      />
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_1fr_1fr_auto] gap-2 items-end">
                       <div>
@@ -261,7 +278,7 @@ export function ReturnSaleItemsModal({ sale, onClose, products, companies, price
                         <Trash2 size={15} />
                       </button>
                     </div>
-                    {exceeds && <p className="mt-1 text-xs text-red-600">Solo hay {available} en {companyById.get(row.companyId)?.name || 'ese almacén'}.</p>}
+                    {exceeds && <p className="mt-1 text-xs text-red-600">Solo hay {available} en stock.</p>}
                   </div>
                 );
               })}
