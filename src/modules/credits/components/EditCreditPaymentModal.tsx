@@ -1,3 +1,4 @@
+import { SelectField } from '../../../shared/components/SelectField';
 import { CreditAccountReference } from './CreditAccountReference';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Modal } from '../../../shared/components/Modal';
@@ -133,7 +134,7 @@ export function EditCreditPaymentModal({ isOpen, onClose, credit, payment }: Pro
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Método de pago</label>
-            <select
+            <SelectField aria-label="Método de pago"
               value={paymentMethodId}
               onChange={(e) => setPaymentMethodId(e.target.value)}
               className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
@@ -143,7 +144,7 @@ export function EditCreditPaymentModal({ isOpen, onClose, credit, payment }: Pro
               {paymentMethods.map((m) => (
                 <option key={m.id} value={m.id}>{m.name}</option>
               ))}
-            </select>
+            </SelectField>
           </div>
         </div>
 
@@ -151,7 +152,7 @@ export function EditCreditPaymentModal({ isOpen, onClose, credit, payment }: Pro
           <label className="block text-sm font-medium text-gray-700 mb-1 flex items-center gap-1.5">
             <UserCheck size={14} /> Cobrado por
           </label>
-          <select
+          <SelectField aria-label="Recibido por"
             value={receivedBy}
             onChange={(e) => setReceivedBy(e.target.value)}
             className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
@@ -168,7 +169,7 @@ export function EditCreditPaymentModal({ isOpen, onClose, credit, payment }: Pro
                 {worker.fullName || worker.username}
               </option>
             ))}
-          </select>
+          </SelectField>
           <p className="mt-1 text-[11px] text-gray-500">
             Este responsable también se actualizará en el movimiento de Caja.
           </p>

@@ -1,3 +1,4 @@
+import { SelectField } from '../../../shared/components/SelectField';
 import { useId } from 'react';
 import { CalendarDays } from 'lucide-react';
 import {
@@ -16,7 +17,7 @@ export function ClientStatementPeriodFilter({ value, onChange, disabled = false 
     <fieldset disabled={disabled} className="rounded-xl border border-gray-200 bg-gray-50 p-4 space-y-3">
       <legend className="px-1 text-sm font-semibold text-gray-700 inline-flex items-center gap-1.5"><CalendarDays size={15} /> Periodo del estado de cuenta</legend>
       <label htmlFor={`${id}-preset`} className="block text-xs font-medium text-gray-600">Periodo</label>
-      <select id={`${id}-preset`} value={value.preset}
+      <SelectField id={`${id}-preset`} value={value.preset}
         onChange={event => {
           const preset = event.target.value as StatementPeriodPreset;
           onChange(preset === 'custom' ? { ...value, preset } : statementPeriodSelection(preset));
@@ -26,7 +27,7 @@ export function ClientStatementPeriodFilter({ value, onChange, disabled = false 
         <option value="month">Este mes</option>
         <option value="previousMonth">Mes anterior</option>
         <option value="custom">Personalizado</option>
-      </select>
+      </SelectField>
       {value.preset !== 'all' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="block text-xs font-medium text-gray-600" htmlFor={`${id}-from`}>Desde

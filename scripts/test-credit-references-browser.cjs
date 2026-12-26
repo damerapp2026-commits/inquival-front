@@ -1,3 +1,4 @@
+const { chooseDropdown } = require('./fixtures/dropdowns.cjs');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const os = require('node:os');
@@ -114,7 +115,7 @@ async function main() {
         await page.getByRole('button', { name: `Cuentas de ${otherClient.name}`, exact: true }).click();
         await page.getByRole('table').getByText('NI02-00000007', { exact: true }).waitFor();
         assert.equal(await page.getByRole('table').getByText('NI02-00000008', { exact: true }).count(), 0);
-        await page.getByLabel('Estado del crédito', { exact: true }).selectOption('PAID');
+        await chooseDropdown(page.getByLabel('Estado del crédito', { exact: true }), 'PAID');
         await page.getByRole('table').getByText('NI02-00000008', { exact: true }).waitFor();
         assert.equal(await page.getByRole('table').getByText('NI02-00000007', { exact: true }).count(), 0);
       }

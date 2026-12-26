@@ -1,3 +1,5 @@
+import { SelectField } from '../../../shared/components/SelectField';
+import { DropdownMenu } from '../../../shared/components/DropdownMenu';
 import React, { useMemo, useState } from 'react';
 import { useCredits, useDeleteCredit, useCreditById, useEditCredit } from '../hooks/useCredits';
 import { useClients } from '../../clients/hooks/useClients';
@@ -69,7 +71,6 @@ export function CreditsPage({ asTab = false }: { asTab?: boolean }) {
   const [editDueDate, setEditDueDate] = useState('');
   const [selectedCredit, setSelectedCredit] = useState<CreditAccount | null>(null);
   const [editPayment, setEditPayment] = useState<CreditPayment | null>(null);
-  const [showExportMenu, setShowExportMenu] = useState(false);
   const [showHistoricalModal, setShowHistoricalModal] = useState(false);
   const { data: detailCredit } = useCreditById(showDetailModal && selectedCredit ? selectedCredit.id : '');
   const fullCredit: CreditAccount | null = detailCredit || selectedCredit;
@@ -194,6 +195,24 @@ export function CreditsPage({ asTab = false }: { asTab?: boolean }) {
     setEditDueDate('');
   };
 
+  const exportMenu = <DropdownMenu label="Exportar PDF" className="font-medium"
+    button={<><FileDown size={16} aria-hidden="true" /> Exportar PDF <ChevronDown size={14} aria-hidden="true" className="dropdown-chevron" /></>}>
+    {close => <>
+      {[
+        { label: 'Resumen por fecha', detail: 'Agrupa créditos por día, con totales', download: downloadCreditsSummaryPdf },
+        { label: 'Detallado', detail: 'Por cliente, con productos y pagos', download: downloadCreditsDetailedPdf },
+      ].map(item => <button key={item.label} type="button" className="dropdown-option" onClick={() => {
+        item.download({
+          credits: groups.flatMap(group => group.credits), clients,
+          filters: { search: search || undefined, status: statusFilter || undefined },
+        });
+        close();
+      }}>
+        <span><span className="block font-medium">{item.label}</span><span className="block text-xs text-gray-500">{item.detail}</span></span>
+      </button>)}
+    </>}
+  </DropdownMenu>;
+
   return (
     <div>
       {!asTab && (
@@ -218,54 +237,7 @@ export function CreditsPage({ asTab = false }: { asTab?: boolean }) {
           <History size={16} />
           Deuda histórica
         </button>
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => setShowExportMenu((v) => !v)}
-            className="inline-flex items-center gap-2 px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 hover:border-gray-300"
-          >
-            <FileDown size={16} />
-            Exportar PDF
-            <ChevronDown size={14} />
-          </button>
-          {showExportMenu && (
-            <>
-              <div className="fixed inset-0 z-10" onClick={() => setShowExportMenu(false)} />
-              <div className="absolute right-0 mt-1 w-64 bg-white border border-gray-200 rounded-lg shadow-lg z-20 py-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    downloadCreditsSummaryPdf({
-                      credits: groups.flatMap((g) => g.credits),
-                      clients,
-                      filters: { search: search || undefined, status: statusFilter || undefined },
-                    });
-                    setShowExportMenu(false);
-                  }}
-                  className="w-full text-left px-3 py-2 hover:bg-gray-50 text-sm"
-                >
-                  <div className="font-medium text-gray-800">Resumen por fecha</div>
-                  <div className="text-xs text-gray-500">Agrupa créditos por día, con totales</div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    downloadCreditsDetailedPdf({
-                      credits: groups.flatMap((g) => g.credits),
-                      clients,
-                      filters: { search: search || undefined, status: statusFilter || undefined },
-                    });
-                    setShowExportMenu(false);
-                  }}
-                  className="w-full text-left px-3 py-2 hover:bg-gray-50 text-sm border-t border-gray-100"
-                >
-                  <div className="font-medium text-gray-800">Detallado</div>
-                  <div className="text-xs text-gray-500">Por cliente, con productos y pagos</div>
-                </button>
-              </div>
-            </>
-          )}
-        </div>
+        {exportMenu}
         </div>
       </div>
       )}
@@ -293,46 +265,7 @@ export function CreditsPage({ asTab = false }: { asTab?: boolean }) {
             <History size={16} />
             Deuda histórica
           </button>
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setShowExportMenu((v) => !v)}
-              className="inline-flex items-center gap-2 px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 hover:border-gray-300"
-            >
-              <FileDown size={16} />
-              Exportar PDF
-              <ChevronDown size={14} />
-            </button>
-            {showExportMenu && (
-              <>
-                <div className="fixed inset-0 z-10" onClick={() => setShowExportMenu(false)} />
-                <div className="absolute right-0 mt-1 w-64 bg-white border border-gray-200 rounded-lg shadow-lg z-20 py-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      downloadCreditsSummaryPdf({ credits: groups.flatMap((g) => g.credits), clients, filters: { search: search || undefined, status: statusFilter || undefined } });
-                      setShowExportMenu(false);
-                    }}
-                    className="w-full text-left px-3 py-2 hover:bg-gray-50 text-sm"
-                  >
-                    <div className="font-medium text-gray-800">Resumen por fecha</div>
-                    <div className="text-xs text-gray-500">Agrupa créditos por día, con totales</div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      downloadCreditsDetailedPdf({ credits: groups.flatMap((g) => g.credits), clients, filters: { search: search || undefined, status: statusFilter || undefined } });
-                      setShowExportMenu(false);
-                    }}
-                    className="w-full text-left px-3 py-2 hover:bg-gray-50 text-sm border-t border-gray-100"
-                  >
-                    <div className="font-medium text-gray-800">Detallado</div>
-                    <div className="text-xs text-gray-500">Por cliente, con productos y pagos</div>
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
+          {exportMenu}
         </div>
       )}
 
@@ -361,7 +294,7 @@ export function CreditsPage({ asTab = false }: { asTab?: boolean }) {
             className="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
           />
         </div>
-        <select
+        <SelectField
           aria-label="Estado del crédito"
           value={statusFilter}
           onChange={(e) => {
@@ -373,7 +306,7 @@ export function CreditsPage({ asTab = false }: { asTab?: boolean }) {
           {!calendarView && <option value="">Todos</option>}
           <option value="PENDING">Pendiente</option>
           {!calendarView && <option value="PAID">Pagado</option>}
-        </select>
+        </SelectField>
         <div role="group" aria-label="Moneda de créditos" className="flex gap-1 bg-gray-100 rounded-lg p-1">
           {(['ALL', 'PEN', 'USD'] as const).map(currency => (
             <button key={currency} type="button" aria-pressed={currencyFilter === currency}

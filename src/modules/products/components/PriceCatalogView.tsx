@@ -1,3 +1,4 @@
+import { SelectField } from '../../../shared/components/SelectField';
 import { branchStorageKey } from '../../../shared/utils/branchStorage';
 import { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -623,23 +624,23 @@ export function PriceCatalogView({ enabled, readOnly = false }: Props) {
               className="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-primary-100 focus:border-primary-400"
             />
           </div>
-          <select
+          <SelectField aria-label="Categoría"
             value={categoryId}
             onChange={(e) => setCategoryId(e.target.value)}
             className="px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white"
           >
             <option value="">Todas las categorías</option>
             {categories.map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-          <select
+          </SelectField>
+          <SelectField aria-label="Laboratorio"
             value={laboratoryId}
             onChange={(e) => setLaboratoryId(e.target.value)}
             className="px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white"
           >
             <option value="">Todos los laboratorios</option>
             {laboratories.filter((l: any) => l.isActive).map((l: any) => <option key={l.id} value={l.id}>{l.name}</option>)}
-          </select>
-          <select
+          </SelectField>
+          <SelectField
             aria-label="Estado del producto"
             value={statusFilter}
             onChange={event => setStatusFilter(event.target.value as typeof statusFilter)}
@@ -648,7 +649,7 @@ export function PriceCatalogView({ enabled, readOnly = false }: Props) {
             <option value="all">Todos los estados</option>
             <option value="active">Activos</option>
             <option value="inactive">Inactivos</option>
-          </select>
+          </SelectField>
           {hasActiveFilters && (
             <button
               type="button"

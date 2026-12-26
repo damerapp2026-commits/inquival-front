@@ -1,3 +1,4 @@
+import { SelectField } from '../../../shared/components/SelectField';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useLastPrice } from '../hooks/usePurchases';
@@ -691,7 +692,7 @@ export function PurchaseFormBody({
               {fiscalEntities.length > 1 && (
                 <div className="col-span-2">
                   <label className="block text-xs font-medium text-gray-600 mb-1">Empresa receptora (RUC)</label>
-                  <select
+                  <SelectField aria-label="Empresa de la compra"
                     value={fiscalEntityId}
                     onChange={(e) => setFiscalEntityId(e.target.value)}
                     className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm"
@@ -702,18 +703,18 @@ export function PurchaseFormBody({
                         {fe.legalName} — RUC {fe.ruc}{fe.isDefault ? ' (por defecto)' : ''}
                       </option>
                     ))}
-                  </select>
+                  </SelectField>
                 </div>
               )}
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">Tipo</label>
-                <select value={form.documentType} onChange={(e) => setForm({ ...form, documentType: e.target.value as any })} className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm">
+                <SelectField aria-label="Tipo de documento" value={form.documentType} onChange={(e) => setForm({ ...form, documentType: e.target.value as any })} className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm">
                   <option value="FACTURA">Factura</option>
                   <option value="BOLETA">Boleta</option>
                   <option value="GUIA">Guía</option>
                   <option value="NOTA_CREDITO">Nota Crédito</option>
                   <option value="OTRO">Otro</option>
-                </select>
+                </SelectField>
               </div>
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">Serie</label>
@@ -869,7 +870,7 @@ export function PurchaseFormBody({
                               <label className="block text-[11px] text-gray-500 mb-1 flex items-center gap-1">
                                 <Building2 size={11} /> Almacén destino <span className="text-red-500">*</span>
                               </label>
-                              <select
+                              <SelectField aria-label="Almacén del producto"
                                 value={item.companyId}
                                 onChange={(e) => updateItem(idx, 'companyId', e.target.value)}
                                 className={`w-full px-2.5 py-2 border rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 ${item.companyId ? 'border-gray-200' : 'border-red-300 bg-red-50'}`}
@@ -877,7 +878,7 @@ export function PurchaseFormBody({
                               >
                                 <option value="">Seleccionar almacén...</option>
                                 {companyList.map((c: Company) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                              </select>
+                              </SelectField>
                             </div>
                           </div>
                         </div>
@@ -1112,7 +1113,7 @@ export function PurchaseFormBody({
               <label className="block text-xs font-medium text-primary-800 mb-1">
                 Método de pago <span className="text-red-500">*</span>
               </label>
-              <select
+              <SelectField aria-label="Método de pago"
                 value={form.paymentMethodId}
                 onChange={(e) => setForm({ ...form, paymentMethodId: e.target.value })}
                 className="w-full px-3 py-2 border border-primary-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary-400"
@@ -1122,7 +1123,7 @@ export function PurchaseFormBody({
                 {paymentMethods.map((method) => (
                   <option key={method.id} value={method.id}>{method.name}</option>
                 ))}
-              </select>
+              </SelectField>
               <p className="text-[11px] text-primary-600 mt-1">
                 Se registrará en caja con este método para el detalle del día.
               </p>
@@ -1168,12 +1169,12 @@ export function PurchaseFormBody({
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <label className="block text-xs font-medium text-gray-600">
                           Moneda del abono
-                          <select value={form.initialPayment.paymentCurrency}
+                          <SelectField value={form.initialPayment.paymentCurrency}
                             onChange={e => setForm(prev => ({ ...prev, initialPayment: { ...prev.initialPayment, paymentCurrency: e.target.value as 'PEN' | 'USD', exchangeRate: null } }))}
                             className="mt-1 w-full px-3 py-2 border rounded-lg text-sm bg-white">
                             <option value="PEN">S/ Soles</option>
                             <option value="USD">$ Dólares</option>
-                          </select>
+                          </SelectField>
                         </label>
                         <label className="block text-xs font-medium text-gray-600">
                           Monto del abono ({form.initialPayment.paymentCurrency === 'USD' ? 'USD' : 'PEN'})
@@ -1192,12 +1193,12 @@ export function PurchaseFormBody({
                         )}
                         <label className="block text-xs font-medium text-gray-600">
                           Método de pago del abono
-                          <select required value={form.initialPayment.paymentMethodId}
+                          <SelectField required value={form.initialPayment.paymentMethodId}
                             onChange={e => setForm(prev => ({ ...prev, initialPayment: { ...prev.initialPayment, paymentMethodId: e.target.value } }))}
                             className="mt-1 w-full px-3 py-2 border rounded-lg text-sm bg-white">
                             <option value="">Seleccionar método...</option>
                             {paymentMethods.map(method => <option key={method.id} value={method.id}>{method.name}</option>)}
-                          </select>
+                          </SelectField>
                         </label>
                         <label className="block text-xs font-medium text-gray-600">
                           Fecha del abono
@@ -1437,7 +1438,7 @@ export function PurchaseFormBody({
               <label className="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1.5">
                 Almacén <span className="text-red-500 normal-case">*</span>
               </label>
-              <select
+              <SelectField aria-label="Almacén del nuevo producto"
                 value={newProduct.companyId}
                 onChange={(e) => setNewProduct({ ...newProduct, companyId: e.target.value })}
                 className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-400"
@@ -1445,7 +1446,7 @@ export function PurchaseFormBody({
               >
                 <option value="">Seleccionar almacén...</option>
                 {companyList.map((c: Company) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
+              </SelectField>
               <p className="text-[11px] text-gray-400 mt-1">Almacén donde quedará registrado este producto.</p>
             </div>
             <div>
@@ -1483,7 +1484,7 @@ export function PurchaseFormBody({
               <label className="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1.5">
                 Unidad <span className="text-red-500 normal-case">*</span>
               </label>
-              <select
+              <SelectField aria-label="Unidad del nuevo producto"
                 value={newProduct.unit}
                 onChange={(e) => setNewProduct({ ...newProduct, unit: e.target.value })}
                 className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-400"
@@ -1491,7 +1492,7 @@ export function PurchaseFormBody({
               >
                 {allUnits.length === 0 && <option value="unidad">Unidad</option>}
                 {allUnits.map((u) => <option key={u.value} value={u.value}>{u.label}</option>)}
-              </select>
+              </SelectField>
             </div>
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1.5">

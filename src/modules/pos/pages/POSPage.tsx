@@ -1,3 +1,5 @@
+import { SelectField } from '../../../shared/components/SelectField';
+import { PickerSelect } from '../../../shared/components/PickerSelect';
 import { branchStorageKey } from '../../../shared/utils/branchStorage';
 import { lazy, Suspense, useState, useMemo, useEffect, useRef } from 'react';
 import { useDebounce } from '../../../shared/hooks/useDebounce';
@@ -1177,16 +1179,13 @@ export function POSPage() {
           <div className="flex items-center gap-2">
             <Tag size={16} className="text-gray-400" />
             <label htmlFor="pos-price-tier" className="text-sm text-gray-500 shrink-0">Rango:</label>
-            <select
+            <PickerSelect
               id="pos-price-tier"
               value={tierId}
-              onChange={(e) => setTierId(e.target.value)}
+              onChange={setTierId}
+              options={tiers.map(tier => ({ value: tier.id, label: tier.name }))}
               className="flex-1 text-sm bg-gray-50 border border-gray-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:bg-white"
-            >
-              {tiers.map((t) => (
-                <option key={t.id} value={t.id}>{t.name}</option>
-              ))}
-            </select>
+            />
           </div>
 
           {/* Toggles: USD y Cortesía */}
@@ -1606,14 +1605,14 @@ export function POSPage() {
                         <span className="text-sm font-bold text-gray-700 uppercase tracking-wide">Vendedor</span>
                         <span className="text-xs text-gray-400 font-normal normal-case">opcional</span>
                       </div>
-                      <select
+                      <SelectField aria-label="Vendedor"
                         value={sellerId}
                         onChange={(e) => setSellerId(e.target.value)}
                         className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-400 bg-white"
                       >
                         <option value="">— Yo mismo ({user?.fullName || user?.username}) —</option>
                         {sellerOptions.map((s) => <option key={s.id} value={s.id}>{s.fullName || s.username}</option>)}
-                      </select>
+                      </SelectField>
                     </div>
                   )}
                   {isSellerRole && (

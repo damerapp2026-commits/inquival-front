@@ -1,3 +1,4 @@
+import { SelectField } from '../../../shared/components/SelectField';
 import { useBranch } from '../../../app/providers/BranchProvider';
 import { DEFAULT_BRANCH_ID } from '../../../shared/utils/branchStorage';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -252,17 +253,17 @@ export function UsersPage() {
             className="w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500"
           />
         </div>
-        <select value={roleFilter} onChange={(e) => { setRoleFilter(e.target.value); setPage(1); }} className="px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500">
+        <SelectField aria-label="Filtrar por rol" value={roleFilter} onChange={(e) => { setRoleFilter(e.target.value); setPage(1); }} className="px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500">
           <option value="">Todos los roles</option>
           <option value="ADMIN">Admin</option>
           <option value="VENDEDOR">Vendedor</option>
           <option value="VENDEDOR_CAMPO">Vendedor de Campo</option>
-        </select>
-        <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }} className="px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500">
+        </SelectField>
+        <SelectField aria-label="Filtrar por estado" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }} className="px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500">
           <option value="">Todos los estados</option>
           <option value="true">Activo</option>
           <option value="false">Inactivo</option>
-        </select>
+        </SelectField>
       </div>
 
       <DataTable columns={columns} data={users} isLoading={isLoading} />
@@ -289,15 +290,15 @@ export function UsersPage() {
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Rol</label>
-            <select value={createForm.role} onChange={(e) => setCreateForm({ ...createForm, role: e.target.value })} className="w-full px-3 py-2 border rounded-lg">
+            <SelectField aria-label="Rol del nuevo usuario" value={createForm.role} onChange={(e) => setCreateForm({ ...createForm, role: e.target.value })} className="w-full px-3 py-2 border rounded-lg">
               <option value="VENDEDOR">Vendedor</option>
               <option value="VENDEDOR_CAMPO">Vendedor de Campo</option>
               <option value="ADMIN">Admin</option>
-            </select>
+            </SelectField>
               <label className="block text-sm font-medium text-gray-700 mt-3 mb-1">{createForm.role === 'ADMIN' ? 'Sucursal inicial' : 'Sucursal asignada'}</label>
-              <select aria-label="Sucursal del usuario" value={createForm.branchId} onChange={(e) => setCreateForm({ ...createForm, branchId: e.target.value })} className="w-full px-3 py-2 border rounded-lg">
+              <SelectField aria-label="Sucursal del usuario" value={createForm.branchId} onChange={(e) => setCreateForm({ ...createForm, branchId: e.target.value })} className="w-full px-3 py-2 border rounded-lg">
                 {branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
-              </select>
+              </SelectField>
           </div>
           <p className="text-xs text-gray-500 -mt-2">
             Las comisiones por producto las podés asignar después, editando al usuario.
@@ -326,15 +327,15 @@ export function UsersPage() {
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Rol</label>
-              <select value={editForm.role} onChange={(e) => setEditForm({ ...editForm, role: e.target.value })} className="w-full px-3 py-2 border rounded-lg">
+              <SelectField aria-label="Rol del usuario" value={editForm.role} onChange={(e) => setEditForm({ ...editForm, role: e.target.value })} className="w-full px-3 py-2 border rounded-lg">
                 <option value="VENDEDOR">Vendedor</option>
                 <option value="VENDEDOR_CAMPO">Vendedor de Campo</option>
                 <option value="ADMIN">Admin</option>
-              </select>
+              </SelectField>
               <label className="block text-sm font-medium text-gray-700 mt-3 mb-1">{editForm.role === 'ADMIN' ? 'Sucursal inicial' : 'Sucursal asignada'}</label>
-              <select aria-label="Sucursal del usuario" value={editForm.branchId} onChange={(e) => setEditForm({ ...editForm, branchId: e.target.value })} className="w-full px-3 py-2 border rounded-lg">
+              <SelectField aria-label="Sucursal del usuario" value={editForm.branchId} onChange={(e) => setEditForm({ ...editForm, branchId: e.target.value })} className="w-full px-3 py-2 border rounded-lg">
                 {branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
-              </select>
+              </SelectField>
             </div>
           </div>
 
@@ -351,7 +352,7 @@ export function UsersPage() {
               <div className="flex items-center gap-2 mb-3">
                 <div className="relative flex-1">
                   <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                  <select
+                  <SelectField aria-label="Producto para comisión"
                     value={productPicker}
                     onChange={(e) => addCommissionProduct(e.target.value)}
                     className="w-full pl-9 pr-3 py-2 border border-gray-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary-500"
@@ -360,7 +361,7 @@ export function UsersPage() {
                     {availableForPicker.map((p) => (
                       <option key={p.id} value={p.id}>{p.name}</option>
                     ))}
-                  </select>
+                  </SelectField>
                 </div>
               </div>
 

@@ -1,3 +1,4 @@
+const { openDropdown, chooseDropdown } = require('./fixtures/dropdowns.cjs');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const os = require('node:os');
@@ -82,7 +83,7 @@ async function configureAccounts(fixture, base) {
     await accounts.getByRole('button', { name: 'Agregar cuenta', exact: true }).click();
     assert.equal(await page.getByRole('button', { name: 'Guardar', exact: true }).isDisabled(), true);
     await page.getByLabel(`Banco de la cuenta ${index + 1}`, { exact: true }).fill(account.bank);
-    await page.getByLabel(`Moneda de la cuenta ${index + 1}`, { exact: true }).selectOption(account.currency);
+    await chooseDropdown(page.getByLabel(`Moneda de la cuenta ${index + 1}`, { exact: true }), account.currency);
     await page.getByLabel(`Número de la cuenta ${index + 1}`, { exact: true }).fill(account.accountNumber);
     if (account.cci) await page.getByLabel(`CCI de la cuenta ${index + 1}`, { exact: true }).fill(account.cci);
     await page.getByLabel(`Titular de la cuenta ${index + 1}`, { exact: true }).fill(account.holder);
@@ -119,19 +120,21 @@ async function main() {
       await configureAccounts(f, base);
       await page.goto(`${base}/quotes/new`);
       const choice = page.getByLabel('Empresa que cotiza', { exact: true });
-      await choice.waitFor(); assert.equal(await choice.inputValue(), '');
-      assert.equal(await choice.getByRole('option').count(), 3);
-      assert.equal(await choice.getByRole('option', { name: /INACTIVA/ }).count(), 0);
+      await choice.waitFor(); assert.equal(await choice.getAttribute('value'), '');
+      const issuerOptions = await openDropdown(choice);
+      assert.equal(await issuerOptions.getByRole('option').count(), 3);
+      assert.equal(await issuerOptions.getByRole('option', { name: /INACTIVA/ }).count(), 0);
+      await choice.press('Escape');
       await page.getByPlaceholder('Distribuidora Los Andes S.A.C.').fill('Cliente cotización');
       await page.getByRole('button', { name: 'Agregar primera línea', exact: true }).click();
       const search = page.getByPlaceholder('Buscar producto por nombre o principio activo…');
       await search.evaluate(element => element.scrollIntoView({ block: 'center' }));
       await search.fill('Producto');
-      await page.getByRole('button', { name: /Producto prueba/ }).click();
+      await page.getByRole('option', { name: /Producto prueba/ }).click();
       const products = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Productos y servicios', exact: true }) });
       await products.getByRole('spinbutton').first().fill('2');
       assert.equal(await page.getByRole('button', { name: 'Guardar cotización', exact: true }).isEnabled(), false);
-      await choice.selectOption(entities[1].id);
+      await chooseDropdown(choice, entities[1].id);
       const box = await choice.boundingBox(); assert.ok(box && box.width <= (mobile ? 390 : 1440));
       await page.getByText('RUC: 20222222222', { exact: true }).waitFor();
       for (const account of banksB) await page.getByText(`N° ${account.accountNumber}`, { exact: true }).waitFor();
@@ -139,7 +142,7 @@ async function main() {
       assert.equal(await page.getByText(`N° ${globalBank.accountNumber}`, { exact: true }).count(), 0);
       await page.getByRole('button', { name: 'Guardar cotización', exact: true }).click();
       await page.getByText('Error de prueba al guardar', { exact: true }).waitFor();
-      assert.equal(await choice.inputValue(), entities[1].id);
+      assert.equal(await choice.getAttribute('value'), entities[1].id);
       await page.getByRole('button', { name: 'Guardar cotización', exact: true }).click();
       await page.getByText('P001-00000001', { exact: true }).waitFor();
       const row = page.getByRole('row').filter({ hasText: 'P001-00000001' });
@@ -162,7 +165,7 @@ async function main() {
       Object.assign(f.fiscalEntities[1], { legalName: 'NOMBRE NUEVO DE B', ruc: '20777777777', address: 'Dirección posterior', bankAccounts: [updatedBankB], isActive: false });
       await row.getByTitle('Editar cotización', { exact: true }).click(); await page.reload();
       await page.getByRole('button', { name: 'Actualizar cotización', exact: true }).waitFor();
-      assert.equal(await choice.inputValue(), entities[1].id);
+      assert.equal(await choice.getAttribute('value'), entities[1].id);
       await page.getByText('RUC: 20222222222', { exact: true }).waitFor();
       await page.getByText(`N° ${updatedBankB.accountNumber}`, { exact: true }).waitFor();
       await page.getByRole('button', { name: 'Actualizar cotización', exact: true }).click();
@@ -177,7 +180,7 @@ async function main() {
       }
       await row.getByTitle('Editar cotización', { exact: true }).click();
       await page.getByRole('button', { name: 'Actualizar cotización', exact: true }).waitFor();
-      await choice.selectOption(entities[0].id);
+      await chooseDropdown(choice, entities[0].id);
       await page.getByText('RUC: 20111111111', { exact: true }).waitFor();
       await page.getByText(`N° ${bankA.accountNumber}`, { exact: true }).waitFor();
       await page.getByRole('button', { name: 'Actualizar cotización', exact: true }).click();
@@ -194,7 +197,7 @@ async function main() {
     const f = await setup(browser, base, false, true), { page } = f;
     await page.goto(`${base}/quotes/${id(201)}/edit`);
     await page.getByRole('button', { name: 'Actualizar cotización', exact: true }).waitFor();
-    assert.equal(await page.getByLabel('Empresa que cotiza', { exact: true }).inputValue(), '');
+    assert.equal(await page.getByLabel('Empresa que cotiza', { exact: true }).getAttribute('value'), '');
     await page.getByRole('button', { name: 'Actualizar cotización', exact: true }).click();
     await page.getByText('P001-00000001', { exact: true }).waitFor();
     assert.equal(f.writes[0].payload.fiscalEntityId, undefined); assert.equal(f.quote().issuer, undefined);

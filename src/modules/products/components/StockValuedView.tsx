@@ -1,3 +1,4 @@
+import { SelectField } from '../../../shared/components/SelectField';
 import { getTodayDateString } from '../../../shared/utils/date.util';
 import { useMemo, useState } from 'react';
 import { Download, Loader2, Search } from 'lucide-react';
@@ -130,7 +131,7 @@ export function StockValuedView({ enabled }: StockValuedViewProps) {
               placeholder="Buscar producto o laboratorio..."
             />
           </div>
-          <select
+          <SelectField aria-label="Laboratorio"
             value={laboratoryId}
             onChange={(e) => setLaboratoryId(e.target.value)}
             className="px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white"
@@ -139,7 +140,7 @@ export function StockValuedView({ enabled }: StockValuedViewProps) {
             {laboratories.filter((lab: any) => lab.isActive !== false).map((lab: any) => (
               <option key={lab.id} value={lab.id}>{lab.name}</option>
             ))}
-          </select>
+          </SelectField>
         </div>
         <button
           type="button"

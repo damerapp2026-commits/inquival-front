@@ -1,5 +1,5 @@
 import { getTodayDateString, addDaysToDate, toLocalDateString, daysUntilDate, formatDateEs } from '../utils/date.util';
-import { useState, useRef, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../app/providers/AuthProvider';
 import { useAPAlerts } from '../../modules/accounts-payable/hooks/useAccountsPayable';
@@ -16,6 +16,7 @@ import type { AccountPayable, ProductLot } from '../types';
 import { isChristmasSeason } from '../../config/companyInfo';
 import { UpdateBanner } from './UpdateBanner';
 import { BranchSelector } from './BranchSelector';
+import { DropdownMenu } from './DropdownMenu';
 
 type NavItem = { path: string; label: string; icon: any; roles?: string[] };
 type NavSection = { label: string; items: NavItem[] };
@@ -86,8 +87,6 @@ export function Layout() {
     if (typeof window === 'undefined') return false;
     return localStorage.getItem('sidebarCollapsed') === 'true';
   });
-  const [bellOpen, setBellOpen] = useState(false);
-  const bellRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     localStorage.setItem('sidebarCollapsed', String(collapsed));
@@ -161,14 +160,6 @@ export function Layout() {
     if (diffDays === 1) return 'Mañana';
     return `En ${diffDays} días · ${formatDateEs(dateStr, { day: '2-digit', month: 'short' })}`;
   };
-
-  useEffect(() => {
-    const handleClick = (e: MouseEvent) => {
-      if (bellRef.current && !bellRef.current.contains(e.target as Node)) setBellOpen(false);
-    };
-    document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
-  }, []);
 
   const userInitials = (user?.fullName || user?.username || 'U')
     .split(' ')
@@ -296,20 +287,15 @@ export function Layout() {
 
           <div className="flex items-center gap-3">
             <BranchSelector />
-            <div className="relative" ref={bellRef}>
-              <button
-                onClick={() => setBellOpen(!bellOpen)}
-                className="relative w-10 h-10 flex items-center justify-center rounded-full bg-white/15 hover:bg-white/25 border border-white/20 text-white transition-colors"
-              >
-                <Bell size={18} />
-                {alertCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 bg-red-500 text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center shadow">
-                    {alertCount > 9 ? '9+' : alertCount}
-                  </span>
-                )}
-              </button>
-              {bellOpen && (
-                <div className="absolute right-0 top-full mt-2 w-80 bg-white rounded-xl shadow-card-hover border border-gray-100 z-50 overflow-hidden">
+            <DropdownMenu label={alertCount ? `Notificaciones: ${alertCount} pendientes` : 'Notificaciones'} width={320}
+              className="relative h-10 w-10 justify-center rounded-full border-white/20 bg-white/15 p-0 text-white hover:bg-white/25"
+              button={<>
+                <Bell size={18} aria-hidden="true" />
+                {alertCount > 0 && <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white shadow">
+                  {alertCount > 9 ? '9+' : alertCount}
+                </span>}
+              </>}>
+              {close => <>
                   <div className="px-4 py-3 bg-gray-50 border-b flex items-center justify-between">
                     <span className="text-sm font-semibold text-gray-700">Notificaciones</span>
                     {alertCount > 0 && (
@@ -325,9 +311,9 @@ export function Layout() {
                       </div>
                     )}
                     {expiringSummary.expired.length > 0 && (
-                      <div
-                        className="px-4 py-3 border-b border-gray-100 cursor-pointer transition-colors bg-red-50/60 hover:bg-red-100"
-                        onClick={() => { setBellOpen(false); navigate('/stock?tab=lots&filter=expired'); }}
+                      <button type="button"
+                        className="dropdown-option block border-b border-gray-100 bg-red-50/60 hover:bg-red-100"
+                        onClick={() => { close(); navigate('/stock?tab=lots&filter=expired'); }}
                       >
                         <div className="flex items-center justify-between">
                           <span className="text-sm font-semibold text-red-700 flex items-center gap-1">
@@ -341,12 +327,12 @@ export function Layout() {
                           {expiringSummary.expired.slice(0, 2).map((l) => l.productName || 'Producto').join(', ')}
                           {expiringSummary.expired.length > 2 && ` y ${expiringSummary.expired.length - 2} más`}
                         </div>
-                      </div>
+                      </button>
                     )}
                     {expiringSummary.within7.length > 0 && (
-                      <div
-                        className="px-4 py-3 border-b border-gray-100 cursor-pointer transition-colors bg-orange-50/60 hover:bg-orange-100"
-                        onClick={() => { setBellOpen(false); navigate('/stock?tab=lots&filter=expiring'); }}
+                      <button type="button"
+                        className="dropdown-option block border-b border-gray-100 bg-orange-50/60 hover:bg-orange-100"
+                        onClick={() => { close(); navigate('/stock?tab=lots&filter=expiring'); }}
                       >
                         <div className="flex items-center justify-between">
                           <span className="text-sm font-semibold text-orange-700 flex items-center gap-1">
@@ -360,12 +346,12 @@ export function Layout() {
                           {expiringSummary.within7.slice(0, 2).map((l) => l.productName || 'Producto').join(', ')}
                           {expiringSummary.within7.length > 2 && ` y ${expiringSummary.within7.length - 2} más`}
                         </div>
-                      </div>
+                      </button>
                     )}
                     {expiringSummary.within30.length > 0 && (
-                      <div
-                        className="px-4 py-3 border-b border-gray-100 cursor-pointer transition-colors bg-yellow-50/60 hover:bg-yellow-100"
-                        onClick={() => { setBellOpen(false); navigate('/stock?tab=lots&filter=expiring'); }}
+                      <button type="button"
+                        className="dropdown-option block border-b border-gray-100 bg-yellow-50/60 hover:bg-yellow-100"
+                        onClick={() => { close(); navigate('/stock?tab=lots&filter=expiring'); }}
                       >
                         <div className="flex items-center justify-between">
                           <span className="text-sm font-semibold text-yellow-700 flex items-center gap-1">
@@ -379,18 +365,18 @@ export function Layout() {
                           {expiringSummary.within30.slice(0, 2).map((l) => l.productName || 'Producto').join(', ')}
                           {expiringSummary.within30.length > 2 && ` y ${expiringSummary.within30.length - 2} más`}
                         </div>
-                      </div>
+                      </button>
                     )}
                     {dayAlertGroups.map((group) => (
-                      <div
+                      <button type="button"
                         key={group.dateStr}
-                        className={`px-4 py-3 border-b border-gray-100 cursor-pointer transition-colors ${
+                        className={`dropdown-option block border-b border-gray-100 ${
                           group.isOverdue
                             ? 'bg-red-50/60 hover:bg-red-100'
                             : 'bg-amber-50/60 hover:bg-amber-100'
                         }`}
                         onClick={() => {
-                          setBellOpen(false);
+                          close();
                           navigate(`/accounts-payable?date=${group.dateStr}`);
                         }}
                       >
@@ -406,25 +392,24 @@ export function Layout() {
                           {group.isOverdue ? <AlertTriangle size={10} /> : <Clock size={10} />}
                           {group.count} pago{group.count > 1 ? 's' : ''} pendiente{group.count > 1 ? 's' : ''}
                         </div>
-                      </div>
+                      </button>
                     ))}
                   </div>
                   {alertCount > 0 && (
                     <div className="px-4 py-2 bg-gray-50 border-t">
-                      <button
+                      <button type="button"
                         onClick={() => {
-                          setBellOpen(false);
+                          close();
                           navigate('/accounts-payable');
                         }}
-                        className="text-xs text-primary-600 hover:text-primary-800 font-medium w-full text-center"
+                        className="dropdown-option justify-center text-xs font-medium text-primary-700"
                       >
                         Ver calendario de pagos
                       </button>
                     </div>
                   )}
-                </div>
-              )}
-            </div>
+              </>}
+            </DropdownMenu>
           </div>
         </header>
 

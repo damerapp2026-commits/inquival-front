@@ -1,3 +1,4 @@
+import { SelectField } from '../../../shared/components/SelectField';
 import { saleDisplayTotal as saleDispTotal, saleItemPrice as itemDispPrice, saleItemSubtotal as itemDispSub, salePaymentAmount, saleDisplayTaxAmounts } from '../utils/saleCurrency';
 import React, { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -920,10 +921,10 @@ export function SalesPage() {
       {/* Filters */}
       {activeTab !== 'creditos' && <div className="mb-4 flex flex-wrap items-center gap-3">
         {!isSellerRole && isSaleListTab && sellers.length > 0 && (
-          <select value={sellerFilter} onChange={(e) => setSellerFilter(e.target.value)} className="px-3 py-2 border rounded-lg text-sm">
+          <SelectField aria-label="Filtrar por vendedor" value={sellerFilter} onChange={(e) => setSellerFilter(e.target.value)} className="px-3 py-2 border rounded-lg text-sm">
             <option value="">Responsables</option>
             {sellers.map((s: any) => <option key={s.id} value={s.id}>{(s.fullName || s.username) + (s.role === 'ADMIN' ? ' (Admin)' : '')}</option>)}
-          </select>
+          </SelectField>
         )}
         {isSaleListTab && (
           <div className="min-w-[220px] flex items-center gap-1">
@@ -972,7 +973,7 @@ export function SalesPage() {
           </div>
         )}
         {isSaleListTab && paymentMethods.length > 0 && (
-          <select
+          <SelectField aria-label="Filtrar por método de pago"
             value={paymentMethodFilter}
             onChange={(e) => setPaymentMethodFilter(e.target.value)}
             className="px-3 py-2 border rounded-lg text-sm"
@@ -982,15 +983,15 @@ export function SalesPage() {
             {paymentMethods.map((m: PaymentMethod) => (
               <option key={m.id} value={m.id}>{m.name}</option>
             ))}
-          </select>
+          </SelectField>
         )}
         {activeTab === 'loans' && (
-          <select value={loanStatusFilter} onChange={(e) => setLoanStatusFilter(e.target.value)} className="px-3 py-2 border rounded-lg">
+          <SelectField aria-label="Estado del préstamo" value={loanStatusFilter} onChange={(e) => setLoanStatusFilter(e.target.value)} className="px-3 py-2 border rounded-lg">
             <option value="">Todos los estados</option>
             <option value="ACTIVE">Activo</option>
             <option value="PARTIAL">Parcial</option>
             <option value="RETURNED">Devuelto</option>
-          </select>
+          </SelectField>
         )}
         {isDatedSalesTab && (
           <div className="flex flex-col sm:flex-row sm:items-end gap-3">
@@ -1204,7 +1205,7 @@ export function SalesPage() {
               <div className="space-y-2">
                 {form.mixedPayments.map((payment, idx) => (
                   <div key={idx} className="flex items-center gap-2">
-                    <select
+                    <SelectField aria-label="Método de pago"
                       value={payment.paymentMethodId}
                       onChange={(e) => updatePayment(idx, 'paymentMethodId', e.target.value)}
                       className="flex-1 px-3 py-2 border rounded-lg text-sm"
@@ -1214,7 +1215,7 @@ export function SalesPage() {
                       {paymentMethods.map((m: PaymentMethod) => (
                         <option key={m.id} value={m.id}>{m.name}</option>
                       ))}
-                    </select>
+                    </SelectField>
                     <div className="relative w-32">
                       <span className="absolute left-2 top-1/2 -translate-y-1/2 text-sm text-gray-400">{form.currency === 'USD' ? '$' : 'S/'}</span>
                       <input
@@ -1297,10 +1298,10 @@ export function SalesPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
                     <div>
                       <label className="block text-xs text-gray-500 mb-1">Almacén</label>
-                      <select value={item.companyId} onChange={(e) => updateItem(idx, 'companyId', e.target.value)} className="w-full px-2 py-1.5 border rounded text-sm bg-white" required>
+                      <SelectField aria-label="Almacén del producto" value={item.companyId} onChange={(e) => updateItem(idx, 'companyId', e.target.value)} className="w-full px-2 py-1.5 border rounded text-sm bg-white" required>
                         <option value="">Seleccionar...</option>
                         {companyList.map((c: Company) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                      </select>
+                      </SelectField>
                     </div>
                     <div>
                       <label className="block text-xs text-gray-500 mb-1">Producto</label>
@@ -1316,10 +1317,10 @@ export function SalesPage() {
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     <div>
                       <label className="block text-xs text-gray-500 mb-1">Rango precio</label>
-                      <select value={item.priceTier} onChange={(e) => updateItem(idx, 'priceTier', e.target.value)} className="w-full px-2 py-1.5 border rounded text-sm bg-white" required>
+                      <SelectField aria-label="Rango de precio" value={item.priceTier} onChange={(e) => updateItem(idx, 'priceTier', e.target.value)} className="w-full px-2 py-1.5 border rounded text-sm bg-white" required>
                         <option value="">Seleccionar...</option>
                         {tiers.map((t: PriceTier) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                      </select>
+                      </SelectField>
                     </div>
                     <div>
                       <label className="block text-xs text-gray-500 mb-1">Cantidad</label>

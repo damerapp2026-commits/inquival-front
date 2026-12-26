@@ -1,3 +1,4 @@
+import { SelectField } from '../../../shared/components/SelectField';
 import { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Trash2 } from 'lucide-react';
@@ -294,7 +295,7 @@ export function EditSaleItemsModal({
             <div className="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">Responsable actual / nuevo</label>
-                <select
+                <SelectField aria-label="Vendedor"
                   value={sellerId}
                   onChange={(e) => setSellerId(e.target.value)}
                   className="w-full px-3 py-2 border rounded-lg text-sm"
@@ -303,7 +304,7 @@ export function EditSaleItemsModal({
                   {sellerOptions.map((seller) => (
                     <option key={seller.id} value={seller.id}>{seller.name}</option>
                   ))}
-                </select>
+                </SelectField>
               </div>
               <div className="text-xs text-gray-500 sm:pb-2">
                 {sellerId ? `Seleccionado: ${selectedSellerName}` : 'Sin cambio'}
@@ -465,7 +466,7 @@ export function EditSaleItemsModal({
                 const isSingle = payments.length === 1;
                 return (
                   <div key={idx} className="flex items-center gap-2">
-                    <select
+                    <SelectField aria-label="Método de pago"
                       value={p.paymentMethodId}
                       onChange={(e) => updatePayment(idx, 'paymentMethodId', e.target.value)}
                       className="flex-1 px-3 py-2 border rounded-lg text-sm"
@@ -474,7 +475,7 @@ export function EditSaleItemsModal({
                       {activeMethods.map((m) => (
                         <option key={m.id} value={m.id}>{m.name}</option>
                       ))}
-                    </select>
+                    </SelectField>
                     <input
                       type="number"
                       step="0.01"

@@ -1,3 +1,4 @@
+import { SelectField } from '../../../shared/components/SelectField';
 import { useState } from 'react';
 import { Plus, Trash2, Wand2 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -51,10 +52,10 @@ export function PurchaseOrderCreditSchedule({ issueDate, total, currency, schedu
     </div>
     {scheduleType === 'SINGLE_DATE' ? <label className="block">
       <span className="text-xs font-medium text-gray-600">Plazo de crédito</span>
-      <select aria-label="Plazo de crédito" value={standardDays ? creditDays : 'custom'} onChange={event => onCreditDaysChange(event.target.value === 'custom' ? 0 : Number(event.target.value))} className={inputClass}>
+      <SelectField aria-label="Plazo de crédito" value={standardDays ? creditDays : 'custom'} onChange={event => onCreditDaysChange(event.target.value === 'custom' ? 0 : Number(event.target.value))} className={inputClass}>
         {PURCHASE_ORDER_CREDIT_DAYS.map(days => <option key={days} value={days}>{days} días</option>)}
         <option value="custom">Otro plazo</option>
-      </select>
+      </SelectField>
       {!standardDays && <input type="number" aria-label="Plazo personalizado en días" min="1" max="3650" step="1" required value={creditDays || ''} onChange={event => onCreditDaysChange(Number(event.target.value))} className={inputClass} placeholder="Número de días" />}
       {creditDays > 0 && dueDate && <span className="mt-2 block text-sm font-medium text-primary-700">Vence: {formatDateEs(dueDate)}</span>}
     </label> : <div className="space-y-3 rounded-lg border border-primary-100 bg-primary-50/30 p-3">

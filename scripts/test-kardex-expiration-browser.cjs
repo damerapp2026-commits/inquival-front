@@ -1,3 +1,4 @@
+const { chooseDropdown } = require('./fixtures/dropdowns.cjs');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const os = require('node:os');
@@ -129,7 +130,7 @@ async function main() {
       await cp.getByLabel('Número de lote', { exact: true }).waitFor();
       const save = cp.getByRole('button', { name: 'Crear lote y guardar', exact: true });
       assert.equal(await save.isDisabled(), true);
-      await cp.getByLabel('Almacén', { exact: true }).selectOption('warehouse-a');
+      await chooseDropdown(cp.getByLabel('Almacén', { exact: true }), 'warehouse-a');
       assert.equal(await cp.getByLabel('Unidades existentes de este lote', { exact: true }).inputValue(), '15');
       await cp.getByLabel('Número de lote', { exact: true }).fill('   ');
       await cp.getByLabel('Fecha de vencimiento', { exact: true }).fill('2028-02-29');
@@ -156,7 +157,7 @@ async function main() {
       assert.equal(await cp.getByLabel('Fecha de vencimiento', { exact: true }).inputValue(), '2028-02-29');
       await cp.getByRole('button', { name: 'Crear nuevo lote', exact: true }).click();
       await cp.getByLabel('Número de lote', { exact: true }).waitFor();
-      await cp.getByLabel('Almacén', { exact: true }).selectOption('warehouse-a');
+      await chooseDropdown(cp.getByLabel('Almacén', { exact: true }), 'warehouse-a');
       assert.equal(await cp.getByLabel('Unidades existentes de este lote', { exact: true }).inputValue(), '8');
       await cp.getByLabel('Número de lote', { exact: true }).fill('LOTE-NUEVO');
       await cp.getByLabel('Fecha de vencimiento', { exact: true }).fill('2028-03-01');
@@ -177,7 +178,7 @@ async function main() {
     await ep.getByText('Producto prueba', { exact: true }).click();
     await ep.getByRole('button', { name: 'Crear lote y vencimiento', exact: true }).click();
     await ep.getByLabel('Número de lote', { exact: true }).fill('LOTE-SIN-STOCK');
-    await ep.getByLabel('Almacén', { exact: true }).selectOption('warehouse-a');
+    await chooseDropdown(ep.getByLabel('Almacén', { exact: true }), 'warehouse-a');
     await ep.getByLabel('Fecha de vencimiento', { exact: true }).fill('2028-01-31');
     assert.equal(await ep.getByLabel('Unidades existentes de este lote', { exact: true }).inputValue(), '0');
     await ep.getByRole('button', { name: 'Crear lote y guardar', exact: true }).click();

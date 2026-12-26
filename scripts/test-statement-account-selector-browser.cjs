@@ -1,3 +1,4 @@
+const { chooseDropdown } = require('./fixtures/dropdowns.cjs');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const os = require('node:os');
@@ -66,11 +67,11 @@ async function main() {
     await mkdir('/tmp/inquival-statement-selector', { recursive: true });
     for (const mobile of [false, true]) {
       const f = await setup(browser, base, mobile), { page } = f;
-      await page.getByLabel('Estado del crédito', { exact: true }).selectOption('PENDING');
+      await chooseDropdown(page.getByLabel('Estado del crédito', { exact: true }), 'PENDING');
       let modal = await open(page);
       await modal.getByText('Se exportarán 4 de 4 cuentas del periodo.', { exact: true }).waitFor();
       assert.ok(f.reads.includes(`/credits/client/${client.id}`), 'always read the full client record, independently of the screen status filter');
-      await modal.getByLabel('Periodo', { exact: true }).selectOption('custom');
+      await chooseDropdown(modal.getByLabel('Periodo', { exact: true }), 'custom');
       await modal.getByLabel('Desde', { exact: true }).fill('2026-11-01');
       await modal.getByLabel('Hasta', { exact: true }).fill('2026-11-14');
       await modal.getByLabel('Elegir cuentas específicas', { exact: true }).check();
@@ -78,7 +79,7 @@ async function main() {
       assert.equal(await modal.getByRole('searchbox').count(), 0);
       assert.equal(await modal.getByRole('button', { name: 'Descargar PDF', exact: true }).isDisabled(), true);
       await modal.getByRole('button', { name: 'Ver todas las cuentas (4)', exact: true }).click();
-      assert.equal(await modal.getByLabel('Periodo', { exact: true }).inputValue(), 'all');
+      assert.equal(await modal.getByLabel('Periodo', { exact: true }).getAttribute('value'), 'all');
       await modal.getByText('Se exportarán 0 de 4 cuentas del periodo.', { exact: true }).waitFor();
       await modal.getByText('NI01-00003437', { exact: true }).waitFor();
       await modal.getByText('Fecha: 01/07/2024 · Pagada', { exact: true }).waitFor();

@@ -1,3 +1,4 @@
+import { SelectField } from '../../../shared/components/SelectField';
 import { useState } from 'react';
 import { Building2, Plus, Save, Star, StarOff, Pencil, Trash2, X } from 'lucide-react';
 import { useFiscalEntities, useCreateFiscalEntity, useUpdateFiscalEntity } from '../../fiscal-entities/hooks/useFiscalEntities';
@@ -242,10 +243,10 @@ export function FiscalEntitySettings() {
                         className="mt-1 w-full px-3 py-2 border border-gray-200 rounded-lg text-sm" />
                     </label>
                     <label className="text-xs font-medium text-gray-600">Moneda
-                      <select aria-label={`Moneda de la cuenta ${index + 1}`} value={account.currency} onChange={event => updateBank(index, { currency: event.target.value as 'PEN' | 'USD' })}
+                      <SelectField aria-label={`Moneda de la cuenta ${index + 1}`} value={account.currency} onChange={event => updateBank(index, { currency: event.target.value as 'PEN' | 'USD' })}
                         className="mt-1 w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white">
                         <option value="PEN">Soles (PEN)</option><option value="USD">Dólares (USD)</option>
-                      </select>
+                      </SelectField>
                     </label>
                     <label className="text-xs font-medium text-gray-600">N° de cuenta *
                       <input aria-label={`Número de la cuenta ${index + 1}`} type="text" value={account.accountNumber} onChange={event => updateBank(index, { accountNumber: event.target.value })}

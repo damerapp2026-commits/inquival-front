@@ -1,3 +1,5 @@
+import { SelectField } from '../../../shared/components/SelectField';
+import { SearchableSelect } from '../../../shared/components/SearchableSelect';
 import { getTodayDateString } from '../../../shared/utils/date.util';
 import React, { useState, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -788,11 +790,11 @@ export function ProductsPage() {
           <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input type="text" placeholder="Ingrediente activo..." value={activeIngredientFilter} onChange={(e) => { setActiveIngredientFilter(e.target.value); setPage(1); }} className="w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500" />
         </div>
-        <select value={categoryFilter} onChange={(e) => { setCategoryFilter(e.target.value); setPage(1); }} className="px-3 py-2 border rounded-lg text-sm bg-white">
+        <SelectField aria-label="Filtrar por categoría" value={categoryFilter} onChange={(e) => { setCategoryFilter(e.target.value); setPage(1); }} className="px-3 py-2 border rounded-lg text-sm bg-white">
           <option value="">Todas las categorías</option>
           {cats.filter((c: any) => c.isActive).map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
-        <LabCombobox labs={labs} value={laboratoryFilter} onChange={(id) => { setLaboratoryFilter(id); setPage(1); }} placeholder="Todos los laboratorios" emptyLabel="Todos los laboratorios" className="" />
+        </SelectField>
+        <LabCombobox labs={labs} value={laboratoryFilter} onChange={(id) => { setLaboratoryFilter(id); setPage(1); }} placeholder="Todos los laboratorios" />
       </div>
       <div role="status" className="mb-3 flex flex-wrap items-center gap-2 text-sm">
         <span className="inline-flex items-center gap-1.5 rounded-lg bg-primary-50 px-3 py-2 text-primary-700">
@@ -875,10 +877,10 @@ export function ProductsPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
                 <label className="block text-xs text-gray-500 mb-1">Categoría <span className="text-red-500">*</span></label>
-                <select value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white" required>
+                <SelectField aria-label="Categoría" value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white" required>
                   <option value="">Seleccionar...</option>
                   {cats.filter((c: any) => c.isActive).map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
+                </SelectField>
               </div>
               <div>
                 <label className="block text-xs text-gray-500 mb-1 flex items-center gap-1"><FlaskConical size={12} /> Laboratorio</label>
@@ -886,16 +888,16 @@ export function ProductsPage() {
               </div>
               <div>
                 <label className="block text-xs text-gray-500 mb-1">Unidad <span className="text-red-500">*</span></label>
-                <select value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white" required>
+                <SelectField aria-label="Unidad" value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white" required>
                   <option value="">Seleccionar...</option>
                   {allUnits.map(u => <option key={u.value} value={u.value}>{u.label}</option>)}
-                </select>
+                </SelectField>
               </div>
               <div>
                 <label className="block text-xs text-gray-500 mb-1 flex items-center gap-1"><Receipt size={12} /> Tipo IGV</label>
-                <select value={form.taxType} onChange={(e) => setForm({ ...form, taxType: e.target.value })} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white">
+                <SelectField aria-label="Tipo de IGV" value={form.taxType} onChange={(e) => setForm({ ...form, taxType: e.target.value })} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white">
                   {TAX_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
-                </select>
+                </SelectField>
               </div>
             </div>
           </section>
@@ -1118,10 +1120,10 @@ export function ProductsPage() {
                     <input value={bp.activeIngredient} onChange={(e) => updateBulkProduct(idx, 'activeIngredient', e.target.value)} className="w-full px-3 py-2 border rounded-lg text-sm" placeholder="Ej: Glifosato, Clorpirifos..." />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                    <div><label className="block text-sm font-medium text-gray-700 mb-1">Categoría *</label><select value={bp.categoryId} onChange={(e) => updateBulkProduct(idx, 'categoryId', e.target.value)} className="w-full px-3 py-2 border rounded-lg text-sm"><option value="">Seleccionar...</option>{cats.filter((c: any) => c.isActive).map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
+                    <div><label className="block text-sm font-medium text-gray-700 mb-1">Categoría *</label><SelectField aria-label="Categoría" value={bp.categoryId} onChange={(e) => updateBulkProduct(idx, 'categoryId', e.target.value)} className="w-full px-3 py-2 border rounded-lg text-sm"><option value="">Seleccionar...</option>{cats.filter((c: any) => c.isActive).map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}</SelectField></div>
                     <div><label className="block text-sm font-medium text-gray-700 mb-1">Laboratorio</label><LabCombobox labs={labs} value={bp.laboratoryId} onChange={(id) => updateBulkProduct(idx, 'laboratoryId', id)} placeholder="Buscar laboratorio…" /></div>
-                    <div><label className="block text-sm font-medium text-gray-700 mb-1">Unidad</label><select value={bp.unit} onChange={(e) => updateBulkProduct(idx, 'unit', e.target.value)} className="w-full px-3 py-2 border rounded-lg text-sm">{allUnits.map(u => <option key={u.value} value={u.value}>{u.label}</option>)}</select></div>
-                    <div><label className="block text-sm font-medium text-gray-700 mb-1">Tipo IGV</label><select value={bp.taxType} onChange={(e) => updateBulkProduct(idx, 'taxType', e.target.value)} className="w-full px-3 py-2 border rounded-lg text-sm">{TAX_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}</select></div>
+                    <div><label className="block text-sm font-medium text-gray-700 mb-1">Unidad</label><SelectField aria-label="Unidad" value={bp.unit} onChange={(e) => updateBulkProduct(idx, 'unit', e.target.value)} className="w-full px-3 py-2 border rounded-lg text-sm">{allUnits.map(u => <option key={u.value} value={u.value}>{u.label}</option>)}</SelectField></div>
+                    <div><label className="block text-sm font-medium text-gray-700 mb-1">Tipo IGV</label><SelectField aria-label="Tipo de IGV" value={bp.taxType} onChange={(e) => updateBulkProduct(idx, 'taxType', e.target.value)} className="w-full px-3 py-2 border rounded-lg text-sm">{TAX_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}</SelectField></div>
                   </div>
                   {comps.length > 0 && (
                     <div><label className="block text-sm font-medium text-gray-700 mb-2">Stock Inicial por Almacén</label>
@@ -1160,93 +1162,14 @@ export function ProductsPage() {
   );
 }
 
-// ===== COMBOBOX DE LABORATORIO =====
-
-interface LabComboboxProps {
-  labs: any[];
+function LabCombobox({ labs, value, onChange, placeholder = 'Buscar laboratorio…' }: {
+  labs: { id: string; name: string; isActive?: boolean }[];
   value: string;
   onChange: (id: string) => void;
   placeholder?: string;
-  className?: string;
-  allowEmpty?: boolean;
-  emptyLabel?: string;
-}
-
-function LabCombobox({ labs, value, onChange, placeholder = 'Buscar laboratorio…', className = '', allowEmpty = true, emptyLabel = 'Sin laboratorio' }: LabComboboxProps) {
-  const [inputText, setInputText] = React.useState('');
-  const [open, setOpen] = React.useState(false);
-
-  const selectedLab = labs.find((l: any) => l.id === value);
-
-  React.useEffect(() => {
-    setInputText(selectedLab ? selectedLab.name : '');
-  }, [value, selectedLab?.name]);
-
-  const activeLabs = labs.filter((l: any) => l.isActive !== false);
-  const filtered = !value && inputText.length >= 2
-    ? activeLabs.filter((l: any) => l.name.toLowerCase().includes(inputText.toLowerCase())).slice(0, 12)
-    : [];
-
-  const handleInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setInputText(e.target.value);
-    if (value) onChange('');
-    setOpen(true);
-  };
-
-  const handleSelect = (lab: any) => {
-    onChange(lab.id);
-    setInputText(lab.name);
-    setOpen(false);
-  };
-
-  const handleClear = () => {
-    onChange('');
-    setInputText('');
-    setOpen(false);
-  };
-
-  return (
-    <div className="relative">
-      <div className="relative">
-        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-        <input
-          type="text"
-          value={inputText}
-          onChange={handleInput}
-          onFocus={() => { if (!value) setOpen(true); }}
-          onBlur={() => setTimeout(() => setOpen(false), 160)}
-          placeholder={placeholder}
-          className={`w-full pl-8 ${value ? 'pr-8' : 'pr-3'} py-2 border rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:outline-none bg-white ${className}`}
-        />
-        {value && (
-          <button type="button" onMouseDown={(e) => { e.preventDefault(); handleClear(); }} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700">
-            <X size={14} />
-          </button>
-        )}
-      </div>
-
-      {open && (
-        <div className="absolute z-30 left-0 right-0 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden">
-          {inputText.length < 2 ? (
-            <div className="px-3 py-2 text-xs text-gray-400 text-center">Escribí al menos 2 letras para buscar</div>
-          ) : filtered.length === 0 ? (
-            <div className="px-3 py-2 text-xs text-gray-400 text-center">Sin resultados para "{inputText}"</div>
-          ) : (
-            <div className="max-h-56 overflow-y-auto">
-              {allowEmpty && (
-                <button type="button" onMouseDown={(e) => { e.preventDefault(); handleClear(); }} className="w-full text-left px-3 py-2 text-sm text-gray-400 italic hover:bg-gray-50 border-b border-gray-100">
-                  {emptyLabel}
-                </button>
-              )}
-              {filtered.map((l: any) => (
-                <button key={l.id} type="button" onMouseDown={(e) => { e.preventDefault(); handleSelect(l); }} className="w-full text-left px-3 py-2 text-sm text-gray-800 hover:bg-primary-50 border-b border-gray-50 last:border-0">
-                  {l.name}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
+}) {
+  return <SearchableSelect searchIcon placeholder={placeholder} value={value} onChange={onChange} maxResults={12}
+    options={labs.filter(lab => lab.isActive !== false || lab.id === value)
+      .map(lab => ({ value: lab.id, label: lab.name, disabled: lab.isActive === false }))}
+  />;
 }

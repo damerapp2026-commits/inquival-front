@@ -1,3 +1,4 @@
+import { SelectField } from '../../../shared/components/SelectField';
 import { useMemo, useState } from 'react';
 import { useSales } from '../../sales/hooks/useSales';
 import { useProducts } from '../../products/hooks/useProducts';
@@ -159,14 +160,14 @@ export function CommissionsReportPage() {
 
       {/* Filters */}
       <div className="bg-white rounded-xl shadow-card p-4 flex flex-wrap items-center gap-3">
-        <select
+        <SelectField aria-label="Filtrar por vendedor"
           value={sellerFilter}
           onChange={(e) => setSellerFilter(e.target.value)}
           className="px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
         >
           <option value="">Todos los vendedores</option>
           {sellers.map((s: any) => <option key={s.id} value={s.id}>{s.fullName || s.username}</option>)}
-        </select>
+        </SelectField>
         <div className="flex items-center gap-2">
           <CalendarDays size={15} className="text-gray-400" />
           <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />

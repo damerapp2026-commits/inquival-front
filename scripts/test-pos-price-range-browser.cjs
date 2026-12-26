@@ -1,3 +1,4 @@
+const { chooseDropdown, openDropdown } = require('./fixtures/dropdowns.cjs');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const os = require('node:os');
@@ -54,9 +55,19 @@ async function checkRole(browser, base, role, mobile) {
     const range = page.getByLabel('Rango:', { exact: true });
     await range.waitFor();
     assert.equal(await range.isEnabled(), true);
-    assert.deepEqual(await range.locator('option').allTextContents(), ['Distribuidor', 'P. AGRICULTOR']);
-    assert.equal(await range.inputValue(), 'distributor');
-    await range.selectOption('farmer');
+    const list = await openDropdown(range);
+    assert.deepEqual(await list.getByRole('option').allTextContents(), ['Distribuidor', 'P. AGRICULTOR']);
+    assert.equal(await list.getByRole('option', { selected: true }).locator('svg').count(), 1);
+    await range.press('Escape');
+    assert.equal(await range.getAttribute('aria-expanded'), 'false');
+    assert.equal(await range.evaluate(element => element === document.activeElement), true);
+    assert.equal(await range.getAttribute('value'), 'distributor');
+    if (mobile) await chooseDropdown(range, 'farmer');
+    else {
+      await range.press('ArrowDown');
+      await range.press('ArrowDown');
+      await range.press('Enter');
+    }
     await page.locator('aside').getByText('S/ 150.00 · UND', { exact: true }).waitFor();
     await page.waitForFunction(() => {
       const value = JSON.parse(localStorage.getItem('inquival:pos:draft:v1') || '{}');
@@ -65,7 +76,7 @@ async function checkRole(browser, base, role, mobile) {
     await page.reload();
     if (mobile) await page.getByRole('button', { name: /1 producto.*S\/ 150/ }).click();
     await page.locator('aside').getByText('S/ 150.00 · UND', { exact: true }).waitFor();
-    assert.equal(await range.inputValue(), 'farmer');
+    assert.equal(await range.getAttribute('value'), 'farmer');
     if (role !== 'ADMIN') assert.equal(await page.getByTitle('Cambiar precio / rango', { exact: true }).count(), 0);
     await page.getByRole('button', { name: 'Vender', exact: true }).click();
     await page.getByRole('button', { name: /^Siguiente/ }).click();

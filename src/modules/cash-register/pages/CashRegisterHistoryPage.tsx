@@ -1,3 +1,4 @@
+import { SelectField } from '../../../shared/components/SelectField';
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCashRegisters, useCashRegisterSummary, useCashRegisterById, useCloseCashRegister, useAssignCashEntryResponsible } from '../hooks/useCashRegister';
@@ -261,23 +262,20 @@ export function CashRegisterHistoryPage() {
           </span>
         )}
         <div className="relative flex-1">
-          <select
+          <SelectField
             value={responsibleId}
             onChange={(event) => void handleResponsibleChange(entry, event.target.value)}
-            disabled={isSaving}
+            loading={isSaving}
             aria-label="Responsable del movimiento"
             title="Seleccionar responsable"
-            className="w-full appearance-none rounded-lg border border-gray-200 bg-white py-1.5 pl-2 pr-7 text-xs text-gray-700 focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-100 disabled:cursor-wait disabled:bg-gray-50"
+            className="w-full rounded-lg border border-gray-200 bg-white py-1.5 pl-2 text-xs text-gray-700 disabled:cursor-wait disabled:bg-gray-50"
           >
             <option value="" disabled>Seleccionar</option>
             {responsibleIsInactive && <option value={responsibleId}>{vendor} (inactivo)</option>}
             {workers.map((worker) => (
               <option key={worker.id} value={worker.id}>{worker.fullName || worker.username}</option>
             ))}
-          </select>
-          {isSaving
-            ? <Loader2 size={12} className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 animate-spin text-primary-600" />
-            : <ChevronDown size={12} className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-gray-400" />}
+          </SelectField>
         </div>
       </div>
     );
@@ -423,27 +421,27 @@ export function CashRegisterHistoryPage() {
             {uniqueMethods.length > 0 && (
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1.5">Método de Pago</label>
-                <select
+                <SelectField aria-label="Filtrar por método de pago"
                   value={methodFilter || ''}
                   onChange={(e) => { setMethodFilter(e.target.value || null); setPage(1); }}
                   className="px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
                 >
                   <option value="">Todos</option>
                   {uniqueMethods.map((m) => <option key={m} value={m}>{m}</option>)}
-                </select>
+                </SelectField>
               </div>
             )}
             {uniqueVendors.length > 0 && (
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1.5">Responsable</label>
-                <select
+                <SelectField aria-label="Filtrar por responsable"
                   value={vendorFilter || ''}
                   onChange={(e) => { setVendorFilter(e.target.value || null); setPage(1); }}
                   className="px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
                 >
                   <option value="">Todos</option>
                   {uniqueVendors.map((id) => <option key={id} value={id}>{userById[id] || id}</option>)}
-                </select>
+                </SelectField>
               </div>
             )}
             {(methodFilter || vendorFilter || currencyFilter) && (

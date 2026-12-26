@@ -1,3 +1,4 @@
+const { chooseDropdown, dropdownLabels } = require('./fixtures/dropdowns.cjs');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { mkdtemp } = require('node:fs/promises');
@@ -75,8 +76,8 @@ async function main() {
   try {
     const f = await fixture(browser), { page } = f;
     const status = page.getByLabel('Estado del crédito', { exact: true });
-    assert.deepEqual(await status.locator('option').allTextContents(), ['Todos', 'Pendiente', 'Pagado']);
-    assert.equal(await status.inputValue(), 'PENDING');
+    assert.deepEqual(await dropdownLabels(status), ['Todos', 'Pendiente', 'Pagado']);
+    assert.equal(await status.getAttribute('value'), 'PENDING');
     assert.equal(await page.getByRole('button', { name: /^Cuentas de / }).count(), 10);
     const ana = page.getByRole('button', { name: 'Cuentas de Ana Agricultora', exact: true });
     await ana.getByText('S/ 170.00', { exact: true }).waitFor();
@@ -115,7 +116,7 @@ async function main() {
     }
     console.log('PASS both PDFs export every matching client from all pages while the last page is selected');
 
-    await status.selectOption('');
+    await chooseDropdown(status, '');
     await page.getByText('24 clientes', { exact: true }).waitFor();
     await ana.getByText('3 cuentas', { exact: true }).waitFor();
     await ana.getByText('S/ 300.00', { exact: true }).waitFor();
@@ -131,18 +132,18 @@ async function main() {
     }
     await page.getByRole('button', { name: 'Calendario de cobros', exact: true }).click();
     await page.getByRole('region', { name: 'Calendario de cobros', exact: true }).waitFor();
-    assert.equal(await status.inputValue(), 'PENDING');
-    assert.deepEqual(await status.locator('option').allTextContents(), ['Pendiente']);
+    assert.equal(await status.getAttribute('value'), 'PENDING');
+    assert.deepEqual(await dropdownLabels(status), ['Pendiente']);
     await page.getByRole('button', { name: 'Listado', exact: true }).click();
     console.log('PASS Todos combines pending, partially paid and paid accounts with matching PDF totals; the collection calendar keeps outstanding accounts only');
 
-    await status.selectOption('PAID');
+    await chooseDropdown(status, 'PAID');
     await page.getByText('2 clientes', { exact: true }).waitFor();
     await page.getByRole('button', { name: 'Cuentas de Carla sin deuda', exact: true }).waitFor();
     assert.equal(await page.getByRole('button', { name: 'Cuentas de Bruno con abonos', exact: true }).count(), 0);
     await page.getByPlaceholder('Buscar cliente...').fill('Bruno');
     await page.getByText('No hay créditos que coincidan', { exact: true }).waitFor();
-    await status.selectOption('PENDING');
+    await chooseDropdown(status, 'PENDING');
     const bruno = page.getByRole('button', { name: 'Cuentas de Bruno con abonos', exact: true });
     await bruno.getByText('S/ 125.00', { exact: true }).waitFor();
     await bruno.getByText('Pendiente', { exact: true }).last().waitFor();
@@ -154,9 +155,9 @@ async function main() {
     const mobile = await fixture(browser, true);
     await mobile.page.getByPlaceholder('Buscar cliente...').fill('Bruno');
     await mobile.page.getByText('S/ 125.00', { exact: true }).waitFor();
-    assert.deepEqual(await mobile.page.getByLabel('Estado del crédito', { exact: true }).locator('option').allTextContents(), ['Todos', 'Pendiente', 'Pagado']);
+    assert.deepEqual(await dropdownLabels(mobile.page.getByLabel('Estado del crédito', { exact: true })), ['Todos', 'Pendiente', 'Pagado']);
     await mobile.page.getByPlaceholder('Buscar cliente...').fill('');
-    await mobile.page.getByLabel('Estado del crédito', { exact: true }).selectOption('');
+    await chooseDropdown(mobile.page.getByLabel('Estado del crédito', { exact: true }), '');
     await mobile.page.getByText('24 clientes', { exact: true }).waitFor();
     await mobile.page.getByPlaceholder('Buscar cliente...').fill('Carla');
     await mobile.page.getByRole('button', { name: 'Cuentas de Carla sin deuda', exact: true }).waitFor();

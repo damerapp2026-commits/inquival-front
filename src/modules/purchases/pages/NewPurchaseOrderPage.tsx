@@ -1,3 +1,4 @@
+import { SelectField } from '../../../shared/components/SelectField';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
@@ -577,7 +578,7 @@ export function NewPurchaseOrderPage() {
                   </label>
                   <label className="block"><span className="text-xs font-medium text-gray-600">Cantidad</span><input required type="number" min="0.01" step="0.01" value={item.quantity} onChange={e => updateItem(index, { quantity: Number(e.target.value) })} className={inputClass} /></label>
                   <label className="block"><span className="text-xs font-medium text-gray-600">P. unit. sin IGV</span><input required type="number" min="0" step="any" value={item.unitPrice} onChange={e => updateItem(index, { unitPrice: Number(e.target.value) })} className={inputClass} /></label>
-                  <label className="block"><span className="text-xs font-medium text-gray-600">Afectación IGV</span><select aria-label="Afectación IGV" value={item.taxType} onChange={e => updateItem(index, { taxType: e.target.value })} className={inputClass}><option value="GRAVADO">Gravado (18%)</option><option value="EXONERADO">Exonerado</option><option value="INAFECTO">Inafecto</option></select></label>
+                  <label className="block"><span className="text-xs font-medium text-gray-600">Afectación IGV</span><SelectField aria-label="Afectación IGV" value={item.taxType} onChange={e => updateItem(index, { taxType: e.target.value })} className={inputClass}><option value="GRAVADO">Gravado (18%)</option><option value="EXONERADO">Exonerado</option><option value="INAFECTO">Inafecto</option></SelectField></label>
                   <div><span className="text-xs font-medium text-gray-600">Importe con IGV</span><div className="mt-1 p-2 bg-gray-50 rounded-lg text-sm font-semibold tabular-nums">{money(totals.lines[index].total, currency)}</div></div>
                 </div>
                 {item.mode === 'manual' && <div className="grid grid-cols-1 sm:grid-cols-[1fr_150px] gap-3">

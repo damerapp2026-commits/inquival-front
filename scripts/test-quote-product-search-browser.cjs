@@ -86,16 +86,16 @@ async function main() {
         }
         await page.getByText('40 producto(s) encontrado(s)', { exact: true }).waitFor();
         const results = page.getByRole('region', { name: 'Resultados de productos', exact: true });
-        assert.equal(await results.getByRole('button').count(), 40);
-        await results.getByRole('button', { name: /^Abono 40 / }).click();
+        assert.equal(await results.getByRole('option').count(), 40);
+        await results.getByRole('option', { name: /^Abono 40 / }).click();
         assert.equal(await search.inputValue(), 'Abono 40');
         await search.fill('  ORGANICO   acido ');
-        await results.getByRole('button', { name: /Ácido húmico Premium/ }).waitFor();
-        assert.equal(await results.getByRole('button').count(), 1);
+        await results.getByRole('option', { name: /Ácido húmico Premium/ }).waitFor();
+        assert.equal(await results.getByRole('option').count(), 1);
         await search.fill('sin coincidencias');
         await results.getByText('No hay productos activos que coincidan con la búsqueda.', { exact: true }).waitFor();
         await search.fill('acido humico');
-        await results.getByRole('button', { name: /Ácido húmico Premium/ }).click();
+        await results.getByRole('option', { name: /Ácido húmico Premium/ }).click();
         assert.equal(await search.inputValue(), target.name);
         const section = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Productos y servicios', exact: true }) });
         await section.getByRole('spinbutton').first().fill('2');

@@ -1,3 +1,4 @@
+import { SelectField } from '../../../shared/components/SelectField';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, Trash2, Save, Send, ChevronLeft, ChevronRight } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -363,7 +364,7 @@ export function WorkerExpenseWorkerView() {
                 </div>
                 <label className="block text-xs text-gray-600">
                   Categoría
-                  <select
+                  <SelectField
                     aria-label={`Categoría del gasto ${index + 1}`}
                     value={entry.category}
                     onChange={(e) =>
@@ -376,7 +377,7 @@ export function WorkerExpenseWorkerView() {
                         {c.label}
                       </option>
                     ))}
-                  </select>
+                  </SelectField>
                 </label>
                 <label className="block text-xs text-gray-600">
                   Descripción

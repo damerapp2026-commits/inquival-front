@@ -1,3 +1,4 @@
+import { SelectField } from '../../../shared/components/SelectField';
 import { getTodayDateString, formatDateEs, formatInstantEs, daysUntilDate, toLocalDateString } from '../../../shared/utils/date.util';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -1254,16 +1255,16 @@ export function StockPage() {
         <form onSubmit={handleTransfer} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div><label className="block text-sm font-medium text-gray-700 mb-1">Desde</label>
-              <select value={transferForm.fromCompanyId} onChange={(e) => setTransferForm({ ...transferForm, fromCompanyId: e.target.value })} className="w-full px-3 py-2 border rounded-lg" required>
+              <SelectField aria-label="Almacén de origen" value={transferForm.fromCompanyId} onChange={(e) => setTransferForm({ ...transferForm, fromCompanyId: e.target.value })} className="w-full px-3 py-2 border rounded-lg" required>
                 <option value="">Seleccionar...</option>
                 {companyList.map((c: Company) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
+              </SelectField>
             </div>
             <div><label className="block text-sm font-medium text-gray-700 mb-1">Hacia</label>
-              <select value={transferForm.toCompanyId} onChange={(e) => setTransferForm({ ...transferForm, toCompanyId: e.target.value })} className="w-full px-3 py-2 border rounded-lg" required>
+              <SelectField aria-label="Almacén de destino" value={transferForm.toCompanyId} onChange={(e) => setTransferForm({ ...transferForm, toCompanyId: e.target.value })} className="w-full px-3 py-2 border rounded-lg" required>
                 <option value="">Seleccionar...</option>
                 {companyList.filter((c: Company) => c.id !== transferForm.fromCompanyId).map((c: Company) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
+              </SelectField>
             </div>
           </div>
           <div>
@@ -1449,7 +1450,7 @@ export function StockPage() {
                           )}
                           {row.tracksLot && isSelected && (
                             <div className="mt-1.5 space-y-1.5">
-                              <select
+                              <SelectField aria-label="Lote del ajuste"
                                 value={adjLotId[row.key] || ''}
                                 onChange={(e) => setAdjLotId(prev => ({ ...prev, [row.key]: e.target.value }))}
                                 disabled={adjApplying}
@@ -1462,7 +1463,7 @@ export function StockPage() {
                                     {lot.lotNumber} · {lot.currentQuantity} uds{lot.expirationDate ? ` · FV ${formatDateEs(lot.expirationDate)}` : ''}
                                   </option>
                                 ))}
-                              </select>
+                              </SelectField>
                               {adjLotId[row.key] === '__new__' && (
                                 <div className="space-y-1">
                                   <div className="flex gap-1.5">

@@ -1,6 +1,9 @@
+import { SelectField } from '../../../shared/components/SelectField';
+import { PickerSelect } from '../../../shared/components/PickerSelect';
+import { SearchableSelect } from '../../../shared/components/SearchableSelect';
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate, useLocation, Link, useParams } from 'react-router-dom';
-import { ArrowLeft, User, ShoppingCart, ClipboardList, Plus, Trash2, Search, Sparkles, Building2, Save, FileText, ScrollText, Users, X, Calendar, ChevronLeft, ChevronRight, CreditCard } from 'lucide-react';
+import { ArrowLeft, User, ShoppingCart, ClipboardList, Plus, Trash2, Sparkles, Building2, Save, FileText, ScrollText, Users, X, Calendar, ChevronLeft, ChevronRight, CreditCard } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useCreateQuote, useQuote, useUpdateQuote } from '../hooks/useQuotes';
 import { useDniLookup, useRucLookup, useTodayTipoCambio } from '../../../shared/hooks/useLookup';
@@ -130,10 +133,9 @@ export function NewQuotePage() {
   const [lookupLoading, setLookupLoading] = useState(false);
 
   const [clientSearch, setClientSearch] = useState('');
-  const [clientSearchOpen, setClientSearchOpen] = useState(false);
   const debouncedClientSearch = useDebounce(clientSearch);
   const canClientSearch = debouncedClientSearch.trim().length >= 2;
-  const { data: clientSearchRaw } = useClients(
+  const { data: clientSearchRaw, isFetching: clientSearchLoading } = useClients(
     { search: debouncedClientSearch.trim(), limit: 8 },
     { enabled: canClientSearch },
   );
@@ -400,7 +402,6 @@ export function NewQuotePage() {
     if (c.documentNumber?.length === 8) setDocType('DNI');
     else if (c.documentNumber?.length === 11) setDocType('RUC');
     setClientSearch(c.name);
-    setClientSearchOpen(false);
   };
 
   const clearClient = () => {
@@ -631,12 +632,12 @@ export function NewQuotePage() {
         {fiscalEntitiesLoading ? <p role="status" className="text-sm text-gray-500">Cargando empresas de la sede...</p>
           : fiscalEntitiesError ? <div role="alert" className="text-sm text-red-600">No se pudieron cargar las empresas. <button type="button" onClick={() => void refetchFiscalEntities()} className="underline font-medium">Reintentar</button></div>
           : <>
-              <select id="quote-fiscal-entity" required={!legacyIssuer && activeFiscalEntities.length > 0} value={fiscalEntityId} onChange={event => setFiscalEntityId(event.target.value)}
+              <SelectField id="quote-fiscal-entity" required={!legacyIssuer && activeFiscalEntities.length > 0} value={fiscalEntityId} onChange={event => setFiscalEntityId(event.target.value)}
                 className="w-full max-w-2xl px-3 py-2.5 border border-gray-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary-500">
                 <option value="" disabled={!legacyIssuer && activeFiscalEntities.length > 0}>{legacyIssuer ? 'Empresa anterior de la cotización' : activeFiscalEntities.length ? 'Selecciona una empresa' : 'Empresa de la configuración general'}</option>
                 {activeFiscalEntities.map(entity => <option key={entity.id} value={entity.id}>{entity.legalName} · RUC {entity.ruc}</option>)}
                 {savedIssuerSelected && !activeFiscalEntities.some(entity => entity.id === fiscalEntityId) && <option value={fiscalEntityId}>{originalQuote?.issuer?.legalName || selectedFiscalEntity?.legalName || 'Empresa guardada en esta cotización'} · RUC {originalQuote?.issuer?.ruc || selectedFiscalEntity?.ruc || '—'}</option>}
-              </select>
+              </SelectField>
               {(fiscalEntityId || legacyIssuer || activeFiscalEntities.length === 0) && <div className="mt-3 text-sm text-gray-700">
                 <p className="font-semibold">{issuer.legalName}</p>
                 {issuer.ruc && <p className="text-xs mt-0.5">RUC: {issuer.ruc}</p>}
@@ -662,52 +663,22 @@ export function NewQuotePage() {
               {/* ---- Buscador de clientes existentes ---- */}
               <div className="relative">
                 <label className="block text-xs font-medium text-gray-600 mb-1.5">Buscar cliente existente</label>
-                <div className="relative">
-                  <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-                  <input
-                    value={clientSearch}
-                    onChange={(e) => {
-                      setClientSearch(e.target.value);
-                      if (clientId) setClientId('');
-                      setClientSearchOpen(true);
-                    }}
-                    onFocus={() => setClientSearchOpen(true)}
-                    onBlur={() => setTimeout(() => setClientSearchOpen(false), 180)}
-                    placeholder="Nombre, DNI o RUC del cliente…"
-                    className="w-full pl-9 pr-9 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-                  />
-                  {clientId && (
-                    <button
-                      type="button"
-                      onMouseDown={(e) => { e.preventDefault(); clearClient(); }}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700"
-                      title="Limpiar cliente seleccionado"
-                    >
-                      <X size={14} />
-                    </button>
-                  )}
-                </div>
-
-                {/* Dropdown de resultados */}
-                {clientSearchOpen && clientSearchResults.length > 0 && (
-                  <div className="absolute z-30 left-0 right-0 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg max-h-56 overflow-y-auto">
-                    {clientSearchResults.map((c) => (
-                      <button
-                        key={c.id}
-                        type="button"
-                        onMouseDown={(e) => { e.preventDefault(); pickClient(c); }}
-                        className="w-full text-left px-4 py-2.5 hover:bg-primary-50 border-b border-gray-50 last:border-0 transition-colors"
-                      >
-                        <div className="text-sm font-medium text-gray-800">{c.name}</div>
-                        <div className="flex items-center gap-3 text-xs text-gray-400 mt-0.5">
-                          {c.documentNumber && <span className="font-mono">{c.documentNumber}</span>}
-                          {c.phone && <span>{c.phone}</span>}
-                          {c.city && <span>{c.city}</span>}
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                )}
+                <SearchableSelect
+                  ariaLabel="Buscar cliente existente"
+                  placeholder="Nombre, DNI o RUC del cliente…"
+                  searchIcon value={clientId} selectedLabel={clientId ? clientName : undefined}
+                  loading={clientSearchLoading || clientSearch.trim() !== debouncedClientSearch.trim()}
+                  options={clientSearchResults.map(client => ({
+                    label: client.name, value: client.id,
+                    sublabel: [client.documentNumber, client.phone, client.city].filter(Boolean).join(' · '),
+                  }))}
+                  onSearchChange={query => { setClientSearch(query); if (clientId) setClientId(''); }}
+                  onChange={id => {
+                    const client = clientSearchResults.find(item => item.id === id);
+                    if (client) pickClient(client);
+                  }}
+                  onClear={clearClient}
+                />
 
                 {/* Indicador de cliente seleccionado */}
                 {clientId && (
@@ -815,9 +786,9 @@ export function NewQuotePage() {
               {/* Lista de precios */}
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1.5">Lista de precios</label>
-                <select value={tierId} onChange={(e) => handleTierChange(e.target.value)} className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary-500">
+                <SelectField aria-label="Rango de precio" value={tierId} onChange={(e) => handleTierChange(e.target.value)} className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary-500">
                   {tiers.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                </select>
+                </SelectField>
               </div>
 
               {lines.length === 0 && (
@@ -834,55 +805,33 @@ export function NewQuotePage() {
                 <div key={idx} className="border border-gray-200 rounded-xl p-4 bg-gray-50/50">
                   <div className="flex items-start gap-3">
                     <div className="w-6 h-6 rounded-full bg-primary-100 text-primary-700 text-xs font-semibold flex items-center justify-center mt-1.5 shrink-0">{idx + 1}</div>
-                    <div className="flex-1 relative">
-                      <div className="relative">
-                        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                        <input
-                          aria-label={`Buscar producto de la línea ${idx + 1}`}
-                          value={searchOpenForLine === idx ? productSearch : line.name}
-                          onChange={(e) => { setSearchOpenForLine(idx); setProductSearch(e.target.value); }}
-                          onFocus={() => { setSearchOpenForLine(idx); setProductSearch(''); }}
-                          placeholder="Buscar producto por nombre o principio activo…"
-                          className="w-full pl-9 pr-3 py-2.5 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary-500"
-                        />
-                      </div>
-                      {searchOpenForLine === idx && productSearch.trim().length >= 2 && (
-                        <div role="region" aria-label="Resultados de productos" className="absolute z-20 left-0 right-0 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg max-h-64 overflow-y-auto">
-                          {productsLoading ? (
-                            <p role="status" className="px-3 py-3 text-sm text-gray-500">Cargando productos…</p>
-                          ) : productsError ? (
-                            <div className="px-3 py-3 text-sm text-red-600">
-                              <p>No se pudieron cargar los productos.</p>
-                              <button type="button" onClick={() => refetchProducts()} className="mt-1 font-medium underline">Reintentar</button>
-                            </div>
-                          ) : productOptions.length === 0 ? (
-                            <p role="status" className="px-3 py-3 text-sm text-gray-500">No hay productos activos que coincidan con la búsqueda.</p>
-                          ) : (
-                            <>
-                              <p role="status" className="sticky top-0 bg-white px-3 py-2 text-xs text-gray-500 border-b border-gray-100">{productOptions.length} producto(s) encontrado(s)</p>
-                              {productOptions.map((p) => {
-                                const lineTierId = lines[idx]?.tierOverride || tierId;
-                                const price = lineTierId ? resolvePrice(p, lineTierId) ?? 0 : 0;
-                                return (
-                                  <button
-                                    key={p.id}
-                                    type="button"
-                                    onMouseDown={(e) => { e.preventDefault(); pickProduct(idx, p); }}
-                                    className="w-full text-left px-3 py-2 hover:bg-primary-50 border-b border-gray-50 last:border-0"
-                                  >
-                                    <div className="text-sm font-medium text-gray-800">{p.name}</div>
-                                    <div className="text-xs text-gray-400 flex items-center gap-2 mt-0.5">
-                                      <span>{p.unit}</span>
-                                      <span>·</span>
-                                      <span className="text-primary-600 font-medium">{currSymbol} {price.toFixed(2)}</span>
-                                    </div>
-                                  </button>
-                                );
-                              })}
-                            </>
-                          )}
-                        </div>
-                      )}
+                    <div className="min-w-0 flex-1">
+                      <SearchableSelect
+                        ariaLabel={`Buscar producto de la línea ${idx + 1}`}
+                        panelLabel="Resultados de productos"
+                        placeholder="Buscar producto por nombre o principio activo…"
+                        searchIcon value={line.productId} selectedLabel={line.name} maxResults={Infinity} clearable={false}
+                        loading={productsLoading} loadingText="Cargando productos…"
+                        emptyText="No hay productos activos que coincidan con la búsqueda."
+                        countLabel={count => `${count} producto(s) encontrado(s)`}
+                        feedback={productsError && <div className="px-3 py-3 text-sm text-red-600">
+                          <p>No se pudieron cargar los productos.</p>
+                          <button type="button" onClick={() => refetchProducts()} className="mt-1 font-medium underline">Reintentar</button>
+                        </div>}
+                        options={searchOpenForLine === idx && !productsError ? productOptions.map(product => {
+                          const lineTierId = line.tierOverride || tierId;
+                          const price = lineTierId ? resolvePrice(product, lineTierId) ?? 0 : 0;
+                          return {
+                            value: product.id, label: product.name,
+                            sublabel: <>{product.unit} · <span className="font-medium text-primary-600">{currSymbol} {price.toFixed(2)}</span></>,
+                          };
+                        }) : []}
+                        onSearchChange={query => { setSearchOpenForLine(idx); setProductSearch(query); }}
+                        onChange={id => {
+                          const product = productOptions.find(item => item.id === id);
+                          if (product) pickProduct(idx, product);
+                        }}
+                      />
                     </div>
                     <button onClick={() => removeLine(idx)} className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg" title="Quitar línea">
                       <Trash2 size={15} />
@@ -893,13 +842,13 @@ export function NewQuotePage() {
                     <div className="mt-3 grid grid-cols-1 sm:grid-cols-[150px_100px_140px_1fr] gap-3 items-end">
                       <div>
                         <label className="block text-[11px] font-medium text-gray-500 mb-1">Lista</label>
-                        <select
+                        <SelectField aria-label="Rango de precio de la línea"
                           value={line.tierOverride || tierId}
                           onChange={(e) => applyTierToLine(idx, e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary-500"
                         >
                           {tiers.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                        </select>
+                        </SelectField>
                       </div>
                       <div>
                         <label className="block text-[11px] font-medium text-gray-500 mb-1">Cantidad</label>
@@ -961,9 +910,9 @@ export function NewQuotePage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-gray-600 mb-1.5">Validez (días)</label>
-                  <select value={validityDays} onChange={(e) => setValidityDays(parseInt(e.target.value, 10))} className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary-500">
+                  <SelectField aria-label="Vigencia en días" value={validityDays} onChange={(e) => setValidityDays(parseInt(e.target.value, 10))} className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary-500">
                     {[5, 10, 15, 30, 45, 60, 90].map((d) => <option key={d} value={d}>{d} días</option>)}
-                  </select>
+                  </SelectField>
                 </div>
                 <div className="space-y-3">
                   <div>
@@ -1142,7 +1091,7 @@ export function NewQuotePage() {
               <div className="flex gap-2 items-end">
                 <div className="flex-1">
                   <label className="block text-xs font-medium text-gray-600 mb-1.5">Método de pago</label>
-                  <select
+                  <SelectField aria-label="Método de pago"
                     value={newPaymentMethod}
                     onChange={(e) => setNewPaymentMethod(e.target.value)}
                     className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary-500"
@@ -1151,7 +1100,7 @@ export function NewQuotePage() {
                     {paymentMethodNames.map((name) => (
                       <option key={name} value={name}>{name}</option>
                     ))}
-                  </select>
+                  </SelectField>
                 </div>
                 <div className="w-36">
                   <label className="block text-xs font-medium text-gray-600 mb-1.5">Monto ({currSymbol})</label>
@@ -1336,22 +1285,19 @@ export function NewQuotePage() {
                 <Users size={13} className="text-gray-400" />
                 <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wider">Participantes adicionales</h4>
               </div>
-              <select
-                onChange={(e) => {
-                  const id = e.target.value;
+              <PickerSelect
+                label="Participantes adicionales"
+                value=""
+                onChange={id => {
                   if (id && !participantIds.includes(id)) setParticipantIds(prev => [...prev, id]);
-                  e.target.value = '';
                 }}
                 className="w-full px-2.5 py-2 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary-500"
-                defaultValue=""
-              >
-                <option value="" disabled>Agregar empleado…</option>
-                {activeUsers
-                  .filter((u: any) => u.id !== sellerId && !participantIds.includes(u.id))
-                  .map((u: any) => (
-                    <option key={u.id} value={u.id}>{u.fullName || u.username}</option>
-                  ))}
-              </select>
+                options={[
+                  { value: '', label: 'Agregar empleado…', disabled: true },
+                  ...activeUsers.filter((u: any) => u.id !== sellerId && !participantIds.includes(u.id))
+                    .map((u: any) => ({ value: u.id, label: u.fullName || u.username })),
+                ]}
+              />
               {participantIds.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {participantIds.map(id => {

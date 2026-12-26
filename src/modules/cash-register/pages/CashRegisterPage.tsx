@@ -1,3 +1,4 @@
+import { SelectField } from '../../../shared/components/SelectField';
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQueries } from '@tanstack/react-query';
@@ -618,7 +619,7 @@ export function CashRegisterPage() {
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             {uniqueSellersInEntries.length > 0 && (
-              <select
+              <SelectField aria-label="Filtrar por responsable"
                 value={vendorFilter || ''}
                 onChange={(e) => setVendorFilter(e.target.value || null)}
                 className="px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary-400"
@@ -627,10 +628,10 @@ export function CashRegisterPage() {
                 {uniqueSellersInEntries.map((s) => (
                   <option key={s.id} value={s.id}>{s.name}</option>
                 ))}
-              </select>
+              </SelectField>
             )}
             {uniqueMethodsInEntries.length > 0 && (
-              <select
+              <SelectField aria-label="Filtrar por método de pago"
                 value={paymentMethodFilter}
                 onChange={(e) => setPaymentMethodFilter(e.target.value)}
                 className="px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary-400"
@@ -639,7 +640,7 @@ export function CashRegisterPage() {
                 {uniqueMethodsInEntries.map((m) => (
                   <option key={m} value={m}>{m}</option>
                 ))}
-              </select>
+              </SelectField>
             )}
             {(vendorFilter || paymentMethodFilter) && (
               <button

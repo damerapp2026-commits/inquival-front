@@ -1,3 +1,4 @@
+import { SelectField } from '../../../shared/components/SelectField';
 import { useEffect, useState } from 'react';
 import { Plus, Trash2, Save } from 'lucide-react';
 import { useBusinessSettings, useUpdateBusinessSettings } from '../hooks/useBusinessSettings';
@@ -200,14 +201,14 @@ export function CompanyInfoForm() {
                   <input type="text" value={bank.bank} onChange={(e) => updateBank(idx, { bank: e.target.value })} className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
                 </Field>
                 <Field label="Moneda">
-                  <select
+                  <SelectField aria-label="Moneda de la cuenta bancaria"
                     value={bank.currency}
                     onChange={(e) => updateBank(idx, { currency: e.target.value as 'PEN' | 'USD' })}
                     className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
                   >
                     <option value="PEN">Soles (PEN)</option>
                     <option value="USD">Dólares (USD)</option>
-                  </select>
+                  </SelectField>
                 </Field>
                 <Field label="N° de cuenta">
                   <input type="text" value={bank.accountNumber} onChange={(e) => updateBank(idx, { accountNumber: e.target.value })} className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />

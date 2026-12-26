@@ -1,3 +1,4 @@
+const { chooseDropdown, dropdownLabels } = require('./fixtures/dropdowns.cjs');
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
 const base = process.env.E2E_BASE_URL || 'http://127.0.0.1:5191';
@@ -101,8 +102,8 @@ async function main() {
     await expectRowCount(panel, 1);
     await page.getByPlaceholder('Buscar cliente...').fill('');
     await panel.getByText('Crédito dólares', { exact: true }).waitFor();
-    assert.equal(await page.getByLabel('Estado del crédito', { exact: true }).inputValue(), 'PENDING');
-    assert.deepEqual(await page.getByLabel('Estado del crédito', { exact: true }).locator('option').allTextContents(), ['Pendiente']);
+    assert.equal(await page.getByLabel('Estado del crédito', { exact: true }).getAttribute('value'), 'PENDING');
+    assert.deepEqual(await dropdownLabels(page.getByLabel('Estado del crédito', { exact: true })), ['Pendiente']);
     await expectRowCount(panel, 2);
 
     await calendar.getByRole('button', { name: '15 de noviembre de 2026: 12 créditos por cobrar', exact: true }).click();
@@ -125,11 +126,11 @@ async function main() {
 
     await page.getByRole('button', { name: 'Listado', exact: true }).click();
     assert.equal(new URL(page.url()).searchParams.get('tab'), 'creditos');
-    await page.getByLabel('Estado del crédito', { exact: true }).selectOption('PAID');
+    await chooseDropdown(page.getByLabel('Estado del crédito', { exact: true }), 'PAID');
     await page.getByText('Ana Agricultora', { exact: true }).waitFor();
     await page.getByRole('button', { name: 'Calendario de cobros', exact: true }).click();
     await calendar.getByRole('group', { name: 'Vence hoy', exact: true }).getByText('S/ 120.00', { exact: true }).waitFor();
-    assert.equal(await page.getByLabel('Estado del crédito', { exact: true }).inputValue(), 'PENDING');
+    assert.equal(await page.getByLabel('Estado del crédito', { exact: true }).getAttribute('value'), 'PENDING');
     await page.goto(`${base}/credits?creditView=calendar`);
     await page.getByRole('heading', { name: 'Cuentas por Cobrar', exact: true }).waitFor();
     await calendar.getByRole('heading', { name: 'noviembre de 2026', exact: true }).waitFor();

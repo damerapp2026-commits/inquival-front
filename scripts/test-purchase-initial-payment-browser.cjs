@@ -1,3 +1,4 @@
+const { chooseDropdown } = require('./fixtures/dropdowns.cjs');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { mkdtemp, rm } = require('node:fs/promises');
@@ -72,7 +73,7 @@ async function main() {
         const f = await setup(browser, base, currency), { page } = f;
         await page.getByRole('checkbox', { name: 'Registrar abono inicial / a cuenta' }).check();
         await page.getByLabel(`Monto del abono (${currency})`, { exact: true }).fill('600');
-        await page.getByLabel('Método de pago del abono').selectOption('cash');
+        await chooseDropdown(page.getByLabel('Método de pago del abono'), 'cash');
         await page.getByLabel('Fecha del abono', { exact: true }).fill('2026-11-12');
         await page.getByLabel('N° de operación (opcional)').fill('OP-600');
         if (currency === 'USD') await page.getByLabel('Tipo de cambio del abono (S/ por US$ 1)').fill('3.75');
@@ -109,7 +110,7 @@ async function main() {
     }
     const f = await setup(browser, base, 'USD', true), { page } = f;
     await page.getByRole('checkbox', { name: 'Registrar abono inicial / a cuenta' }).check();
-    await page.getByLabel('Moneda del abono').selectOption('PEN');
+    await chooseDropdown(page.getByLabel('Moneda del abono'), 'PEN');
     await page.getByLabel('Monto del abono (PEN)', { exact: true }).fill('600');
     await page.getByLabel('Tipo de cambio del abono (S/ por US$ 1)').fill('3.75');
     await page.getByText('$ 840.00', { exact: true }).first().waitFor();

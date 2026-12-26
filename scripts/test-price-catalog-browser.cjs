@@ -218,7 +218,7 @@ async function main() {
     const search = page.getByPlaceholder('Buscar producto por nombre o principio activo…');
     await page.getByRole('button', { name: 'Agregar primera línea', exact: true }).click();
     await search.first().fill('Producto sin compras');
-    const option = page.getByRole('button').filter({ has: page.getByText('Producto sin compras', { exact: true }) });
+    const option = page.getByRole('option').filter({ has: page.getByText('Producto sin compras', { exact: true }) });
     await option.waitFor();
     assert.match(await option.textContent(), /40\.00/);
     await option.click();

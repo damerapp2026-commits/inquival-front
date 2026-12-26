@@ -1,10 +1,11 @@
-import React, { useRef, useState, useLayoutEffect } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
 import { FileDown, ChevronDown, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { getStatementCredits, getStatementSales } from '../services/clientStatementService';
 import { downloadClientStatementPdf } from '../utils/creditsPdf';
+import { DropdownMenu } from '../../../shared/components/DropdownMenu';
 import { Modal } from '../../../shared/components/Modal';
 import { ClientStatementPeriodFilter } from './ClientStatementPeriodFilter';
 import { ClientStatementAccountSelector } from './ClientStatementAccountSelector';
@@ -19,7 +20,6 @@ interface Props {
   label?: string;
 }
 
-const MENU_WIDTH = 240;
 type ExportMode = 'summary' | 'sales' | 'payments';
 const EXPORT_FORMATS: { mode: ExportMode; label: string; description: string; title: string }[] = [
   { mode: 'summary', label: 'Resumen de cuenta', description: 'Montos, abonos aplicados y saldo pendiente', title: 'Exportar estado de cuenta' },
@@ -28,13 +28,10 @@ const EXPORT_FORMATS: { mode: ExportMode; label: string; description: string; ti
 ];
 
 export function ExportClientStatementButton({ client, variant = 'button', label = 'Estado de cuenta' }: Props) {
-  const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [exportMode, setExportMode] = useState<ExportMode | null>(null);
   const [periodSelection, setPeriodSelection] = useState(() => statementPeriodSelection());
   const [selectedCreditIds, setSelectedCreditIds] = useState<string[] | undefined>();
-  const [coords, setCoords] = useState<{ top: number; left: number } | null>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
   const period = selectedStatementPeriod(periodSelection);
   const periodError = statementPeriodError(period);
   const { data: loadedCredits, isLoading: loadingCredits, isError: creditsError, refetch } = useQuery({
@@ -55,25 +52,12 @@ export function ExportClientStatementButton({ client, variant = 'button', label 
   const exportData = periodError ? { credits: [], sales: [] } : selectClientStatementData(availableCredits, exportMode === 'sales' ? loadedSales : undefined, period, selectedCreditIds);
   const empty = exportMode === 'sales' ? !exportData.sales.length : !exportData.credits.length;
 
-  useLayoutEffect(() => {
-    if (!open || !buttonRef.current) return;
-    const rect = buttonRef.current.getBoundingClientRect();
-    const top = rect.bottom + 4 + 172 <= window.innerHeight - 8 ? rect.bottom + 4 : Math.max(8, rect.top - 176);
-    let left = rect.right - MENU_WIDTH;
-    if (left < 8) left = 8;
-    if (left + MENU_WIDTH > window.innerWidth - 8) {
-      left = window.innerWidth - MENU_WIDTH - 8;
-    }
-    setCoords({ top, left });
-  }, [open]);
-
   const handleExport = async () => {
     if (!exportMode || periodError || empty || loadingData || dataError) return;
     setLoading(true);
     try {
       await downloadClientStatementPdf({ client, credits: availableCredits, sales: exportMode === 'sales' ? loadedSales : undefined, mode: exportMode, period, creditIds: selectedCreditIds });
       toast.success('PDF generado');
-      setOpen(false);
       setExportMode(null);
     } catch {
       toast.error('Error al generar el PDF');
@@ -82,75 +66,23 @@ export function ExportClientStatementButton({ client, variant = 'button', label 
     }
   };
 
-  const handleToggle = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setOpen((v) => !v);
-  };
-
-  const closeMenu = () => setOpen(false);
-
   return (
     <>
-      {variant === 'icon' ? (
-        <button
-          ref={buttonRef}
-          type="button"
-          onClick={handleToggle}
-          className="text-gray-500 hover:text-primary-600"
-          title="Descargar estado de cuenta"
-        >
-          <FileDown size={16} />
-        </button>
-      ) : (
-        <button
-          ref={buttonRef}
-          type="button"
-          onClick={handleToggle}
-          className="inline-flex items-center gap-1 px-2.5 py-1 bg-white border border-gray-200 rounded text-xs font-medium text-gray-700 hover:bg-gray-50 hover:border-gray-300"
-        >
-          <FileDown size={12} /> {label} <ChevronDown size={11} />
-        </button>
-      )}
-      {open && coords &&
-        createPortal(
-          <>
-            <div
-              className="fixed inset-0"
-              style={{ zIndex: 9998 }}
-              onClick={(e) => {
-                e.stopPropagation();
-                closeMenu();
-              }}
-            />
-            <div
-              className="fixed bg-white border border-gray-200 rounded-lg shadow-xl py-1"
-              style={{ top: coords.top, left: coords.left, width: MENU_WIDTH, zIndex: 9999 }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              {EXPORT_FORMATS.map((item, index) => <button
-                key={item.mode}
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setOpen(false);
-                  setExportMode(item.mode);
-                }}
-                disabled={loading}
-                className={`w-full text-left px-3 py-2 hover:bg-gray-50 text-xs disabled:opacity-50 ${index ? 'border-t border-gray-100' : ''}`}
-              >
-                <div className="flex items-center gap-2">
-                  {loading && <Loader2 size={11} className="animate-spin" />}
-                  <div>
-                    <div className="font-medium text-gray-800">{item.label}</div>
-                    <div className="text-[10px] text-gray-500">{item.description}</div>
-                  </div>
-                </div>
-              </button>)}
-            </div>
-          </>,
-          document.body,
-        )}
+      <DropdownMenu
+        label={variant === 'icon' ? 'Descargar estado de cuenta' : label}
+        width={270}
+        className={variant === 'icon' ? 'h-8 min-h-0 w-8 justify-center border-transparent p-1 text-gray-500 hover:text-primary-700' : 'gap-1.5 px-2.5 text-xs font-medium'}
+        button={variant === 'icon' ? <FileDown size={16} aria-hidden="true" />
+          : <><FileDown size={13} aria-hidden="true" /> {label} <ChevronDown size={13} aria-hidden="true" className="dropdown-chevron" /></>}
+      >
+        {close => EXPORT_FORMATS.map(item => <button key={item.mode} type="button" disabled={loading}
+          className="dropdown-option" onClick={() => { close(); setExportMode(item.mode); }}>
+          <span>
+            <span className="block font-medium">{item.label}</span>
+            <span className="block text-xs text-gray-500">{item.description}</span>
+          </span>
+        </button>)}
+      </DropdownMenu>
       {exportMode !== null && createPortal(
         <div onClick={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}>
       <Modal isOpen onClose={() => { if (!loading) setExportMode(null); }} title={format?.title || 'Exportar estado de cuenta'} size="lg">

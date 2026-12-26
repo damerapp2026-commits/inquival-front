@@ -1,3 +1,4 @@
+import { SelectField } from '../../../shared/components/SelectField';
 import { useState } from 'react';
 import { useCreateLotFromStock, useProductLotsByProduct, useUpdateLotExpiration } from '../../stock/hooks/useProductLots';
 import { useStockByProductSummary } from '../../stock/hooks/useStock';
@@ -60,12 +61,12 @@ export function EditLotExpirationModal({ target, companyList, onClose }: {
             {lots.length > 1 || !lot ? (
               <label className="block text-sm font-medium text-gray-700">
                 Lote y almacén
-                <select value={lot?.id || ''} disabled={update.isPending}
+                <SelectField value={lot?.id || ''} disabled={update.isPending}
                   onChange={event => { setLotId(event.target.value); setDraftDate(undefined); }}
                   className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" required>
                   <option value="" disabled>Seleccionar lote...</option>
                   {lots.map(item => <option key={item.id} value={item.id}>{item.lotNumber} · {warehouse(item)}</option>)}
-                </select>
+                </SelectField>
               </label>
             ) : <p className="rounded-lg bg-gray-50 p-3 text-sm text-gray-600">Lote: <span className="font-medium">{lot.lotNumber}</span> · {warehouse(lot)}</p>}
             <label className="block text-sm font-medium text-gray-700" htmlFor="lot-expiration-date">Fecha de vencimiento</label>
@@ -134,10 +135,10 @@ function CreateLotForm({ target, companyList, isPending, onSave, onCancel }: {
     <fieldset disabled={isPending} className="space-y-4">
       {warehouses.length > 1 ? <div>
         <label htmlFor="new-lot-company" className="block text-sm font-medium text-gray-700">Almacén</label>
-        <select id="new-lot-company" value={selectedCompany} onChange={event => { setCompanyId(event.target.value); setQuantityDraft(undefined); }} required className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+        <SelectField id="new-lot-company" value={selectedCompany} onChange={event => { setCompanyId(event.target.value); setQuantityDraft(undefined); }} required className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
           <option value="" disabled>Seleccionar almacén...</option>
           {warehouses.map(company => <option key={company.id} value={company.id}>{company.name}</option>)}
-        </select>
+        </SelectField>
       </div> : <p className="rounded-lg bg-gray-50 p-3 text-sm text-gray-600">Almacén: {warehouses[0].name}</p>}
       <label className="block text-sm font-medium text-gray-700" htmlFor="new-lot-number">Número de lote</label>
       <input id="new-lot-number" value={lotNumber} onChange={event => setLotNumber(event.target.value)} required maxLength={120} autoFocus placeholder="Escribe el lote del producto" className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" />

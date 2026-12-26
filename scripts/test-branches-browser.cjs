@@ -1,3 +1,4 @@
+const { chooseDropdown } = require('./fixtures/dropdowns.cjs');
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
 const base = process.env.E2E_BASE_URL || 'http://127.0.0.1:5173';
@@ -112,7 +113,7 @@ async function main() {
     await form.locator('input').nth(0).fill('Trabajador Gamma');
     await form.locator('input').nth(1).fill('trabajador-gamma');
     await form.locator('input[type=password]').fill('test-password');
-    await f.page.getByLabel('Sucursal del usuario').selectOption(gamma);
+    await chooseDropdown(f.page.getByLabel('Sucursal del usuario'), gamma);
     f.holdWrites();
     await f.page.getByRole('button', { name: 'Crear Usuario', exact: true }).click();
     await f.page.waitForFunction(() => document.querySelector('#active-branch')?.disabled);

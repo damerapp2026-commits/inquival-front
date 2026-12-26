@@ -140,7 +140,7 @@ async function main() {
     const mobile = await fixture(browser, true);
     await mobile.page.goto(`${base}/purchases`);
     await mobile.page.getByPlaceholder('Buscar producto por nombre...').fill('humus');
-    await mobile.page.getByRole('button', { name: 'HUMUS PRUEBA UND', exact: true }).click();
+    await mobile.page.getByRole('option', { name: 'HUMUS PRUEBA UND', exact: true }).click();
     await waitMarks(mobile.page, 20);
     const chip = await mobile.page.getByTitle('Quitar', { exact: true }).boundingBox();
     assert.ok(chip && chip.x >= 0 && chip.x + chip.width <= 390);

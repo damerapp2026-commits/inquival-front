@@ -1,3 +1,4 @@
+import { SelectField } from '../../../shared/components/SelectField';
 import { MapPin } from 'lucide-react';
 import { PERU_UBIGEO } from '../constants/peruRegions';
 
@@ -35,7 +36,7 @@ export function LocationFields({ value, onChange, required }: LocationFieldsProp
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label className={LABEL_CLASS}>Departamento</label>
-          <select
+          <SelectField aria-label="Departamento"
             value={value.department || ''}
             onChange={(e) =>
               onChange({
@@ -52,12 +53,12 @@ export function LocationFields({ value, onChange, required }: LocationFieldsProp
             {PERU_UBIGEO.map((d) => (
               <option key={d.id} value={d.name}>{d.name}</option>
             ))}
-          </select>
+          </SelectField>
         </div>
 
         <div>
           <label className={LABEL_CLASS}>Provincia</label>
-          <select
+          <SelectField aria-label="Provincia"
             value={value.province || ''}
             disabled={!dept}
             onChange={(e) =>
@@ -74,12 +75,12 @@ export function LocationFields({ value, onChange, required }: LocationFieldsProp
             {dept?.provinces.map((p) => (
               <option key={p.id} value={p.name}>{p.name}</option>
             ))}
-          </select>
+          </SelectField>
         </div>
 
         <div>
           <label className={LABEL_CLASS}>Distrito</label>
-          <select
+          <SelectField aria-label="Distrito"
             value={value.district || ''}
             disabled={!prov}
             onChange={(e) => onChange({ ...value, district: e.target.value || undefined })}
@@ -90,7 +91,7 @@ export function LocationFields({ value, onChange, required }: LocationFieldsProp
             {prov?.districts.map((di) => (
               <option key={di.id} value={di.name}>{di.name}</option>
             ))}
-          </select>
+          </SelectField>
         </div>
 
         <div>

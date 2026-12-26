@@ -1,3 +1,4 @@
+const { chooseDropdown } = require('./fixtures/dropdowns.cjs');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const os = require('node:os');
@@ -66,7 +67,7 @@ async function main() {
       await page.getByLabel('Razón social', { exact: true }).fill(fixture.order.supplier);
       await page.getByLabel('RUC', { exact: true }).fill(fixture.order.supplierRuc);
       await page.getByPlaceholder('Buscar contacto en clientes', { exact: true }).fill('Juan');
-      await page.getByRole('button', { name: /Juan Caceda/ }).click();
+      await page.getByRole('option', { name: /Juan Caceda/ }).click();
       assert.equal(await page.getByLabel('Persona de contacto', { exact: true }).inputValue(), 'Juan Caceda');
       assert.equal(await page.getByLabel('Teléfono', { exact: true }).inputValue(), '993531796');
       await page.getByLabel('Fecha de pedido', { exact: true }).fill('2026-08-31');
@@ -91,7 +92,7 @@ async function main() {
       await page.getByLabel('Transporte', { exact: true }).fill('Transportista escrito libremente');
       await page.getByLabel('Dirección del transportista', { exact: true }).fill('Av. Agencia 123');
       await page.getByRole('button', { name: 'Letra', exact: true }).click();
-      await page.getByLabel('Plazo de crédito', { exact: true }).selectOption('custom');
+      await chooseDropdown(page.getByLabel('Plazo de crédito', { exact: true }), 'custom');
       await page.getByLabel('Plazo personalizado en días', { exact: true }).fill('120');
       await page.getByText('Vence: 29/12/2026', { exact: true }).waitFor();
       for (let index = 0; index < 3; index++) {
@@ -99,12 +100,12 @@ async function main() {
         const row = page.getByTestId('order-item').nth(index), item = fixture.order.items[index];
         if (item.productId) {
           await row.getByPlaceholder('Buscar producto', { exact: true }).fill(item.productName.split(' ')[0]);
-          await page.getByRole('button', { name: new RegExp(item.productName) }).click();
+          await page.getByRole('option', { name: new RegExp(item.productName) }).click();
         } else {
           await row.getByRole('button', { name: 'Escribir producto', exact: true }).click();
           await row.getByLabel('Nombre del producto', { exact: true }).fill(item.productName);
           await row.getByLabel('Unidad', { exact: true }).fill(item.unit);
-          await row.getByLabel('Afectación IGV', { exact: true }).selectOption('EXONERADO');
+          await chooseDropdown(row.getByLabel('Afectación IGV', { exact: true }), 'EXONERADO');
         }
         await row.getByLabel('Cantidad', { exact: true }).fill(String(item.quantity));
         await row.getByLabel('P. unit. sin IGV', { exact: true }).fill(String(item.unitPriceSinIgv));
@@ -170,7 +171,7 @@ async function main() {
       assert.equal(await page.getByLabel('RUC del transportista', { exact: true }).inputValue(), '20100047218');
       assert.equal(await page.getByLabel('Vencimiento cuota 2', { exact: true }).inputValue(), editedDate);
       const manual = page.getByTestId('order-item').nth(2);
-      assert.equal(await manual.getByLabel('Afectación IGV', { exact: true }).inputValue(), 'EXONERADO');
+      assert.equal(await manual.getByLabel('Afectación IGV', { exact: true }).getAttribute('value'), 'EXONERADO');
       await manual.getByLabel('Cantidad', { exact: true }).fill('10');
       await page.getByLabel('Transporte', { exact: true }).fill('Transportista editado');
       await totals.getByText(`${symbol} 4,410.00`, { exact: true }).waitFor();

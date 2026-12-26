@@ -1,3 +1,4 @@
+import { SelectField } from '../../../shared/components/SelectField';
 import { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, ArrowRight, Plus, Trash2, Undo2 } from 'lucide-react';
 import { Modal } from '../../../shared/components/Modal';
@@ -296,10 +297,10 @@ export function ReturnSaleItemsModal({ sale, onClose, products, companies, price
                     <div className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_1fr_1fr_auto] gap-2 items-end">
                       <div>
                         <label className="block text-xs text-gray-500 mb-1">Rango precio</label>
-                        <select value={row.priceTier} onChange={(e) => updateReplacement(idx, { priceTier: e.target.value })} className={`${inputClass} bg-white`}>
+                        <SelectField aria-label="Rango de precio del reemplazo" value={row.priceTier} onChange={(e) => updateReplacement(idx, { priceTier: e.target.value })} className={`${inputClass} bg-white`}>
                           <option value="">Seleccionar...</option>
                           {priceTiers.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                        </select>
+                        </SelectField>
                       </div>
                       <div>
                         <label className="block text-xs text-gray-500 mb-1">Cantidad{row.productId ? ` (hay ${available})` : ''}</label>

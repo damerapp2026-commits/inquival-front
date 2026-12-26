@@ -1,3 +1,4 @@
+import { SelectField } from '../../../shared/components/SelectField';
 import { getTodayDateString, toLocalDateString, formatDateEs, formatInstantEs, daysUntilDate, addDaysToDate } from '../../../shared/utils/date.util';
 import React, { useState, useMemo, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
@@ -1125,7 +1126,7 @@ export function AccountsPayablePage() {
               <label className="block text-sm font-semibold text-gray-700 mb-2">
                 Método de pago <span className="text-gray-400 font-normal text-xs">(si efectivo, afecta caja)</span>
               </label>
-              <select
+              <SelectField aria-label="Método de pago"
                 value={payForm.paymentMethodId}
                 onChange={(e) => setPayForm({ ...payForm, paymentMethodId: e.target.value })}
                 className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm outline-none focus:border-primary-400 transition-colors bg-white"
@@ -1134,7 +1135,7 @@ export function AccountsPayablePage() {
                 {paymentMethods.map((m) => (
                   <option key={m.id} value={m.id}>{m.name}</option>
                 ))}
-              </select>
+              </SelectField>
             </div>
           </div>
           <div>
@@ -1313,13 +1314,13 @@ export function AccountsPayablePage() {
           {/* Supplier select */}
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-2">Proveedor <span className="text-red-500">*</span></label>
-            <select value={createSupplier} onChange={e => { setCreateSupplier(e.target.value); setCreateSelectedIds(new Set()); }}
+            <SelectField aria-label="Proveedor del acuerdo" value={createSupplier} onChange={e => { setCreateSupplier(e.target.value); setCreateSelectedIds(new Set()); }}
               className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm outline-none focus:border-primary-400 transition-colors" required>
               <option value="">Selecciona un proveedor...</option>
               {Object.entries(supplierOptions).map(([supplier, aps]) => (
                 <option key={supplier} value={supplier}>{supplier} ({aps.length} factura{aps.length>1?'s':''})</option>
               ))}
-            </select>
+            </SelectField>
           </div>
 
           {/* AP list */}

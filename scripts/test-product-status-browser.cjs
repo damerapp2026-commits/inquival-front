@@ -1,3 +1,4 @@
+const { chooseDropdown } = require('./fixtures/dropdowns.cjs');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const os = require('node:os');
@@ -88,15 +89,15 @@ async function main() {
     await page.reload();
     await waitChecked(false);
     const statusFilter = page.getByLabel('Estado del producto', { exact: true });
-    await statusFilter.selectOption('inactive');
+    await chooseDropdown(statusFilter, 'inactive');
     assert.equal(await page.getByRole('switch').count(), 2);
     assert.equal(await toggle.getAttribute('aria-checked'), 'false');
-    await statusFilter.selectOption('active');
+    await chooseDropdown(statusFilter, 'active');
     assert.equal(await toggle.count(), 0);
     assert.equal(await page.getByRole('switch').count(), 1);
     await page.getByRole('button', { name: 'Limpiar', exact: true }).click();
     await waitChecked(false);
-    assert.equal(await statusFilter.inputValue(), 'all');
+    assert.equal(await statusFilter.getAttribute('value'), 'all');
     assert.equal(await page.getByRole('switch').count(), 3);
     await page.goto(`${base}/pos`);
     await page.getByRole('button').filter({ has: page.getByText('Otro producto activo', { exact: true }) }).waitFor();

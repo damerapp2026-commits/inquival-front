@@ -63,12 +63,12 @@ async function main() {
       const f = await setup(browser, base, mobile), { page } = f;
       await page.getByRole('button', { name: 'Préstamo', exact: true }).click();
       const createForm = page.locator('form').filter({ has: page.getByRole('button', { name: 'Registrar Préstamo', exact: true }) });
-      assert.equal(await createForm.getByRole('combobox').count(), 0);
+      assert.equal(await createForm.getByRole('combobox', { name: 'Buscar producto...', exact: true }).count(), 1);
       assert.equal(await createForm.getByText('Almacén', { exact: true }).count(), 0);
       if (loanType === 'INCOMING') await createForm.getByRole('button', { name: /Pedimos a otra tienda/ }).click();
       await createForm.getByPlaceholder('Ej: Tienda Don Juan, Ferretería El Sol...').fill('Tienda formulario');
       await createForm.getByPlaceholder('Buscar producto...', { exact: true }).fill('Producto');
-      await page.getByRole('button', { name: 'Producto prueba', exact: true }).click();
+      await page.getByRole('option', { name: 'Producto prueba', exact: true }).click();
       await createForm.getByRole('spinbutton').fill('5');
       await createForm.getByRole('button', { name: 'Registrar Préstamo', exact: true }).click();
       await page.getByText('Error interno del servidor', { exact: true }).last().waitFor();

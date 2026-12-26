@@ -1,3 +1,4 @@
+import { SelectField } from '../../../shared/components/SelectField';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CheckCircle2, Download, Eye, FileText, Pencil, Plus, RefreshCw, Search, Trash2, XCircle } from 'lucide-react';
@@ -209,13 +210,13 @@ export function PurchaseOrdersPage() {
             className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
           />
         </div>
-        <select value={status} onChange={(e) => { setStatus(e.target.value as any); setPage(1); }} className="px-3 py-2 text-sm bg-white border border-gray-200 rounded-lg">
+        <SelectField aria-label="Estado de la orden" value={status} onChange={(e) => { setStatus(e.target.value as any); setPage(1); }} className="px-3 py-2 text-sm bg-white border border-gray-200 rounded-lg">
           <option value="">Todos los estados</option>
           <option value="PENDING">Pendientes</option>
           <option value="APPROVED">Aprobadas</option>
           <option value="CONVERTED">Convertidas</option>
           <option value="CANCELLED">Canceladas</option>
-        </select>
+        </SelectField>
       </div>
 
       <DataTable columns={columns} data={orders} isLoading={isLoading} onRowClick={setDetailOrder} hoverClass="hover:bg-primary-50" />

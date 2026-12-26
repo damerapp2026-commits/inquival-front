@@ -1,3 +1,4 @@
+import { SelectField } from '../../../shared/components/SelectField';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { usePurchases, useUpdatePurchaseFiscalEntity, useUpdatePurchaseMeta } from '../hooks/usePurchases';
@@ -292,7 +293,7 @@ export function PurchasesPage() {
         : item.fiscalEntityId || '';
       return (
         <div className="relative min-w-[190px]" onClick={(event) => event.stopPropagation()}>
-          <select
+          <SelectField
             value={selectedFiscalEntityId}
             onChange={(event) => handleFiscalEntityChange(item, event.target.value)}
             disabled={updateFiscalEntity.isPending || fiscalEntities.length === 0}
@@ -303,7 +304,7 @@ export function PurchasesPage() {
             {fiscalEntities.map((entity) => (
               <option key={entity.id} value={entity.id}>{entity.legalName}</option>
             ))}
-          </select>
+          </SelectField>
           {isChanging && (
             <Loader2 size={13} className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 animate-spin text-primary-600" />
           )}
@@ -440,7 +441,7 @@ export function PurchasesPage() {
         {fiscalEntities.length > 0 && (
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-medium text-gray-500">Empresa:</span>
-            <select
+            <SelectField aria-label="Filtrar por empresa"
               value={fiscalEntityFilter}
               onChange={(e) => updateParams({ fiscalEntityId: e.target.value || null, page: null })}
               className="min-w-[220px] px-3 py-2 text-sm bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
@@ -451,7 +452,7 @@ export function PurchasesPage() {
                   {entity.legalName}
                 </option>
               ))}
-            </select>
+            </SelectField>
             {fiscalEntityFilter && (
               <button
                 type="button"

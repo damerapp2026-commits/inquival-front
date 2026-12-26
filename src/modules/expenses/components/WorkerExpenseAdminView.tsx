@@ -1,3 +1,4 @@
+import { SelectField } from '../../../shared/components/SelectField';
 import { useEffect, useMemo, useState } from 'react';
 import { Settings, ClipboardCheck, Save, Check, X } from 'lucide-react';
 import { useUsers } from '../../users/hooks/useUsers';
@@ -390,7 +391,7 @@ function ReviewSection() {
       </div>
 
       <div className="p-4 flex flex-wrap gap-2 border-b">
-        <select
+        <SelectField
           aria-label="Filtrar trabajador"
           value={workerId}
           onChange={(e) => changeFilter(() => setWorkerId(e.target.value))}
@@ -404,8 +405,8 @@ function ReviewSection() {
                 {u.fullName}
               </option>
             ))}
-        </select>
-        <select
+        </SelectField>
+        <SelectField
           aria-label="Filtrar mes"
           value={month}
           onChange={(e) => changeFilter(() => setMonth(e.target.value))}
@@ -417,7 +418,7 @@ function ReviewSection() {
               {name}
             </option>
           ))}
-        </select>
+        </SelectField>
         <input
           aria-label="Filtrar año"
           type="number"

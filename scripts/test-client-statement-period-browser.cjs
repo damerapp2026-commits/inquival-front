@@ -1,3 +1,4 @@
+const { chooseDropdown } = require('./fixtures/dropdowns.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
@@ -48,7 +49,7 @@ async function open(page, format = 'Resumen de cuenta') {
   return page.getByRole('heading', { name: format === 'Detalle de ventas' ? 'Exportar detalle de ventas' : 'Exportar estado de cuenta', exact: true }).locator('../..');
 }
 async function setPeriod(modal, from, to) {
-  await modal.getByLabel('Periodo', { exact: true }).selectOption('custom');
+  await chooseDropdown(modal.getByLabel('Periodo', { exact: true }), 'custom');
   await modal.getByLabel('Desde', { exact: true }).fill(from);
   await modal.getByLabel('Hasta', { exact: true }).fill(to);
 }
@@ -105,7 +106,7 @@ async function main() {
     await modal.getByLabel('Hasta', { exact: true }).fill('2026-01-01');
     await modal.getByRole('alert').waitFor();
     assert.ok(await modal.getByRole('button', { name: 'Descargar PDF', exact: true }).isDisabled());
-    await modal.getByLabel('Periodo', { exact: true }).selectOption('all');
+    await chooseDropdown(modal.getByLabel('Periodo', { exact: true }), 'all');
     await modal.getByLabel('Elegir cuentas específicas', { exact: true }).uncheck();
     await modal.getByText('Se exportarán 204 de 204 cuentas del periodo.', { exact: true }).waitFor();
     await modal.getByText('NV-000138', { exact: true }).waitFor();

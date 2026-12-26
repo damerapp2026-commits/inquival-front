@@ -1,3 +1,4 @@
+import { SelectField } from '../../../shared/components/SelectField';
 import { CreditAccountReference } from './CreditAccountReference';
 import { creditAccountLabel } from '../utils/creditReference';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -543,7 +544,7 @@ export function BatchPaymentModal({ isOpen, onClose, clientId, clientName, openC
             </div>
 
             {paymentMode === 'SINGLE' && (
-              <select
+              <SelectField aria-label="Método de pago"
                 value={paymentMethodId}
                 onChange={(e) => setPaymentMethodId(e.target.value)}
                 className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
@@ -553,14 +554,14 @@ export function BatchPaymentModal({ isOpen, onClose, clientId, clientName, openC
                 {paymentMethods.map((m) => (
                   <option key={m.id} value={m.id}>{m.name}</option>
                 ))}
-              </select>
+              </SelectField>
             )}
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1 flex items-center gap-1.5">
               <UserCheck size={14} /> Cobrado por
             </label>
-            <select
+            <SelectField aria-label="Recibido por"
               value={receivedBy}
               onChange={(e) => setReceivedBy(e.target.value)}
               className="w-full px-3 py-2 border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary-500"
@@ -575,7 +576,7 @@ export function BatchPaymentModal({ isOpen, onClose, clientId, clientName, openC
               {user && !workers.some((worker) => worker.id === user.id) && (
                 <option value={user.id}>{user.fullName || user.username}</option>
               )}
-            </select>
+            </SelectField>
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Notas (opcional)</label>
@@ -645,7 +646,7 @@ export function BatchPaymentModal({ isOpen, onClose, clientId, clientName, openC
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
               {paymentSplits.map((split, idx) => (
                 <div key={idx} className="grid grid-cols-1 sm:grid-cols-[1fr_8rem_auto] gap-2 items-center">
-                  <select
+                  <SelectField aria-label="Método de pago del abono"
                     value={split.paymentMethodId}
                     onChange={(e) => updatePaymentSplit(idx, 'paymentMethodId', e.target.value)}
                     className="min-w-0 px-3 py-2 border border-blue-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-400"
@@ -655,7 +656,7 @@ export function BatchPaymentModal({ isOpen, onClose, clientId, clientName, openC
                     {paymentMethods.map((m) => (
                       <option key={m.id} value={m.id}>{m.name}</option>
                     ))}
-                  </select>
+                  </SelectField>
                   <div className="relative">
                     <span className="absolute left-2 top-1/2 -translate-y-1/2 text-xs text-gray-400">{symbol}</span>
                     <input

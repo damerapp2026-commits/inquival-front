@@ -1,3 +1,5 @@
+import { SelectField } from '../../../shared/components/SelectField';
+import { SearchableSelect } from '../../../shared/components/SearchableSelect';
 import { formatDateEs, daysUntilDate } from '../../../shared/utils/date.util';
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -14,7 +16,7 @@ import { useExpiringLots, useProductLotsByProduct } from '../../stock/hooks/useP
 import { DataTable } from '../../../shared/components/DataTable';
 import { Pagination } from '../../../shared/components/Pagination';
 import { EditLotExpirationModal, type LotExpirationTarget } from '../components/EditLotExpirationModal';
-import { ClipboardList, Search, ArrowUpCircle, ArrowDownCircle, X, Package, FileText, Download, Printer, ArrowLeft } from 'lucide-react';
+import { ClipboardList, ArrowUpCircle, ArrowDownCircle, X, Package, FileText, Download, Printer, ArrowLeft } from 'lucide-react';
 import type { Company, Product, ProductLot } from '../../../shared/types';
 
 const MOVEMENT_LABELS: Record<string, { label: string; color: string; isEntry: boolean }> = {
@@ -292,66 +294,17 @@ function KardexTab({ products, companyList, onEditExpiration }: SubProps & { onE
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
         <div className="lg:col-span-2">
           <label className="block text-xs font-medium text-gray-500 mb-1">Nombre</label>
-          <div className="relative">
-            <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Selecciona o busca un producto..."
-              value={productIdParam ? getProductName(productIdParam) : productSearch}
-              onChange={(e) => {
-                setProductSearch(e.target.value);
-                if (productIdParam) setSelectedProductId('');
-              }}
-              onFocus={() => {
-                if (productIdParam) {
-                  setProductSearch('');
-                  setSelectedProductId('');
-                }
-              }}
-              className="w-full pl-8 pr-8 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-primary-500"
-            />
-            {(productIdParam || productSearch) && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedProductId('');
-                  setProductSearch('');
-                }}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                title="Limpiar"
-              >
-                <X size={14} />
-              </button>
-            )}
-            {productSearch && !productIdParam && filteredProducts.length > 0 && (
-              <div className="absolute z-10 w-full mt-1 bg-white border rounded-lg shadow-lg max-h-64 overflow-y-auto">
-                <div className="px-3 py-1.5 text-xs text-gray-400 border-b bg-gray-50 sticky top-0">
-                  {filteredProducts.length} resultado{filteredProducts.length === 1 ? '' : 's'}
-                </div>
-                {filteredProducts.map((p) => (
-                  <button
-                    key={p.id}
-                    onClick={() => {
-                      setSelectedProductId(p.id);
-                      setProductSearch('');
-                    }}
-                    className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 border-b last:border-b-0"
-                  >
-                    {p.name}
-                  </button>
-                ))}
-              </div>
-            )}
-            {productSearch && !productIdParam && filteredProducts.length === 0 && (
-              <div className="absolute z-10 w-full mt-1 bg-white border rounded-lg shadow-lg p-3 text-sm text-gray-500">
-                Sin resultados
-              </div>
-            )}
-          </div>
+          <SearchableSelect
+            ariaLabel="Producto" placeholder="Selecciona o busca un producto..." searchIcon minChars={1} maxResults={Infinity}
+            value={productIdParam} selectedLabel={productIdParam ? getProductName(productIdParam) : undefined}
+            options={filteredProducts.map(product => ({ value: product.id, label: product.name }))}
+            onSearchChange={query => { setProductSearch(query); setSelectedProductId(''); }}
+            onChange={id => { setSelectedProductId(id); setProductSearch(''); }}
+          />
         </div>
         <div>
           <label className="block text-xs font-medium text-gray-500 mb-1">Almacén</label>
-          <select
+          <SelectField aria-label="Almacén"
             value={companyId}
             onChange={(e) => {
               setCompanyId(e.target.value);
@@ -364,7 +317,7 @@ function KardexTab({ products, companyList, onEditExpiration }: SubProps & { onE
                 {c.name}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
         <div className="grid grid-cols-2 gap-2">
           <div>
@@ -825,7 +778,7 @@ function ProductsListView({ products, companyList, companyId, productSearch, onS
           </button>
           <div className="flex items-center gap-1">
             <span className="text-gray-500">Ordenar:</span>
-            <select
+            <SelectField aria-label="Orden de los productos"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
               className="px-2 py-1 border rounded text-xs focus:ring-2 focus:ring-primary-500"
@@ -834,11 +787,11 @@ function ProductsListView({ products, companyList, companyId, productSearch, onS
               <option value="saldo_desc">Saldo (mayor)</option>
               <option value="saldo">Saldo (menor)</option>
               <option value="lab">Laboratorio</option>
-            </select>
+            </SelectField>
           </div>
           <div className="flex items-center gap-1">
             <span className="text-gray-500">Por página:</span>
-            <select
+            <SelectField aria-label="Productos por página"
               value={pageSize}
               onChange={(e) => setPageSize(Number(e.target.value))}
               className="px-2 py-1 border rounded text-xs focus:ring-2 focus:ring-primary-500"
@@ -847,7 +800,7 @@ function ProductsListView({ products, companyList, companyId, productSearch, onS
               <option value={50}>50</option>
               <option value={100}>100</option>
               <option value={200}>200</option>
-            </select>
+            </SelectField>
           </div>
         </div>
       </div>
@@ -1163,7 +1116,7 @@ function MovementsTab({ products, companyList }: SubProps) {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3 mb-4">
         <div>
           <label className="block text-xs font-medium text-gray-500 mb-1">Almacén</label>
-          <select
+          <SelectField aria-label="Almacén"
             value={companyId}
             onChange={(e) => {
               setCompanyId(e.target.value);
@@ -1177,74 +1130,21 @@ function MovementsTab({ products, companyList }: SubProps) {
                 {c.name}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
         <div>
           <label className="block text-xs font-medium text-gray-500 mb-1">Producto</label>
-          <div className="relative">
-            <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Buscar producto..."
-              value={selectedProductId ? getProductName(selectedProductId) : productSearch}
-              onChange={(e) => {
-                setProductSearch(e.target.value);
-                setSelectedProductId('');
-                setPage(1);
-              }}
-              onFocus={() => {
-                if (selectedProductId) {
-                  setProductSearch('');
-                  setSelectedProductId('');
-                  setPage(1);
-                }
-              }}
-              className="w-full pl-8 pr-8 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-primary-500"
-            />
-            {(selectedProductId || productSearch) && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedProductId('');
-                  setProductSearch('');
-                  setPage(1);
-                }}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                title="Limpiar"
-              >
-                <X size={14} />
-              </button>
-            )}
-            {productSearch && !selectedProductId && filteredProducts.length > 0 && (
-              <div className="absolute z-10 w-full mt-1 bg-white border rounded-lg shadow-lg max-h-64 overflow-y-auto">
-                <div className="px-3 py-1.5 text-xs text-gray-400 border-b bg-gray-50 sticky top-0">
-                  {filteredProducts.length} resultado{filteredProducts.length === 1 ? '' : 's'}
-                </div>
-                {filteredProducts.map((p) => (
-                  <button
-                    key={p.id}
-                    onClick={() => {
-                      setSelectedProductId(p.id);
-                      setProductSearch('');
-                      setPage(1);
-                    }}
-                    className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 border-b last:border-b-0"
-                  >
-                    {p.name}
-                  </button>
-                ))}
-              </div>
-            )}
-            {productSearch && !selectedProductId && filteredProducts.length === 0 && (
-              <div className="absolute z-10 w-full mt-1 bg-white border rounded-lg shadow-lg p-3 text-sm text-gray-500">
-                Sin resultados
-              </div>
-            )}
-          </div>
+          <SearchableSelect
+            ariaLabel="Producto" placeholder="Buscar producto..." searchIcon minChars={1} maxResults={Infinity}
+            value={selectedProductId} selectedLabel={selectedProductId ? getProductName(selectedProductId) : undefined}
+            options={filteredProducts.map(product => ({ value: product.id, label: product.name }))}
+            onSearchChange={query => { setProductSearch(query); setSelectedProductId(''); setPage(1); }}
+            onChange={id => { setSelectedProductId(id); setProductSearch(''); setPage(1); }}
+          />
         </div>
         <div>
           <label className="block text-xs font-medium text-gray-500 mb-1">Tipo movimiento</label>
-          <select
+          <SelectField aria-label="Tipo de movimiento"
             value={movementType}
             onChange={(e) => {
               setMovementType(e.target.value);
@@ -1263,7 +1163,7 @@ function MovementsTab({ products, companyList }: SubProps) {
             <option value="LOAN_RETURN">Dev. préstamo</option>
             <option value="LOAN_IN">Préstamo recibido</option>
             <option value="LOAN_RETURN_OUT">Dev. préstamo salida</option>
-          </select>
+          </SelectField>
         </div>
         <div>
           <label className="block text-xs font-medium text-gray-500 mb-1">Desde</label>

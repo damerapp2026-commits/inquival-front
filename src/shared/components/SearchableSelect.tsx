@@ -1,193 +1,200 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { Check, ChevronDown, Plus, Search, X } from 'lucide-react';
+import { dropdownContainer, scrollDropdownOption, useDropdownPosition } from '../hooks/useDropdownPosition';
 
-interface Option { value: string; label: string; sublabel?: string; }
-interface SearchableSelectProps {
-  options: Option[];
+export interface SearchOption {
   value: string;
-  onChange: (value: string) => void;
-  placeholder?: string;
-  required?: boolean;
-  className?: string;
-  minChars?: number;
+  label: string;
+  sublabel?: ReactNode;
+  searchText?: string;
+  disabled?: boolean;
 }
 
-export function SearchableSelect({ options, value, onChange, placeholder = 'Buscar...', required, className = '', minChars = 2 }: SearchableSelectProps) {
+interface Props {
+  options: SearchOption[];
+  value: string;
+  onChange: (value: string) => void;
+  onClear?: () => void;
+  id?: string;
+  ariaLabel?: string;
+  placeholder?: string;
+  required?: boolean;
+  disabled?: boolean;
+  autoFocus?: boolean;
+  className?: string;
+  minChars?: number;
+  maxResults?: number;
+  allowCustom?: boolean;
+  clearable?: boolean;
+  emptyText?: string;
+  selectedLabel?: string;
+  loading?: boolean;
+  loadingText?: string;
+  feedback?: ReactNode;
+  panelLabel?: string;
+  countLabel?: (count: number) => string;
+  onSearchChange?: (value: string) => void;
+  onAddNew?: (value: string) => void;
+  addNewLabel?: string;
+  searchIcon?: boolean;
+}
+
+function normalize(value: string) {
+  return value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
+}
+
+export function SearchableSelect({
+  options, value, onChange, onClear, id, ariaLabel, placeholder = 'Buscar...', required, disabled, autoFocus,
+  className = '', minChars = 2, maxResults = 50, allowCustom = false, clearable = true, emptyText = 'Sin resultados',
+  selectedLabel, loading, loadingText = 'Buscando…', feedback, panelLabel, countLabel,
+  onSearchChange, onAddNew, addNewLabel = 'Añadir nuevo', searchIcon,
+}: Props) {
+  const [requestedOpen, setOpen] = useState(false);
   const [search, setSearch] = useState('');
-  const [isOpen, setIsOpen] = useState(false);
-  const [dropdownPos, setDropdownPos] = useState<{ top?: number; bottom?: number; left: number; width: number; maxHeight: number }>({ top: 0, left: 0, width: 0, maxHeight: 192 });
-  const [highlightedIndex, setHighlightedIndex] = useState(0);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-  const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
-
-  const selectedLabel = options.find(o => o.value === value)?.label || '';
-
-  const filtered = search.length >= minChars
-    ? options.filter(o => {
-        const q = search.toLowerCase();
-        return o.label.toLowerCase().includes(q) || (o.sublabel && o.sublabel.toLowerCase().includes(q));
-      })
+  const [active, setActive] = useState(-1);
+  const [invalidAttempt, setInvalidAttempt] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const listId = useId();
+  const open = requestedOpen && !disabled;
+  const position = useDropdownPosition(input, open);
+  const display = selectedLabel ?? options.find(option => option.value === value)?.label ?? (allowCustom ? value : '');
+  const query = normalize(search);
+  const filtered = open && query.length >= minChars && !loading
+    ? onSearchChange ? options : options.filter(option =>
+      [option.label, option.searchText, typeof option.sublabel === 'string' ? option.sublabel : '']
+        .some(part => Boolean(part && normalize(part).includes(query))))
     : [];
-  const MAX_RESULTS = 50;
-  const displayFiltered = filtered.slice(0, MAX_RESULTS);
-  const hiddenCount = filtered.length - MAX_RESULTS;
+  const results = filtered.slice(0, maxResults);
+  const remaining = filtered.length - results.length;
+  const addIndex = !loading && onAddNew && query ? results.length : -1;
+  const enabled = results.flatMap((option, index) => option.disabled ? [] : [index]);
+  if (addIndex >= 0) enabled.push(addIndex);
+  const activeIndex = enabled.includes(active) ? active : -1;
+  const needsValue = Boolean(required && !value?.trim());
 
-  useEffect(() => { setHighlightedIndex(0); }, [search, isOpen]);
-
-  useEffect(() => {
-    if (isOpen && displayFiltered.length > 0) {
-      const option = optionRefs.current[highlightedIndex];
-      const dropdown = dropdownRef.current;
-      if (!option || !dropdown) return;
-      if (option.offsetTop < dropdown.scrollTop) dropdown.scrollTop = option.offsetTop;
-      else if (option.offsetTop + option.offsetHeight > dropdown.scrollTop + dropdown.clientHeight)
-        dropdown.scrollTop = option.offsetTop + option.offsetHeight - dropdown.clientHeight;
-    }
-  }, [highlightedIndex, isOpen, displayFiltered.length]);
-
-  const updatePosition = useCallback(() => {
-    if (inputRef.current) {
-      const rect = inputRef.current.getBoundingClientRect();
-      const below = window.innerHeight - rect.bottom - 8;
-      const above = rect.top - 8;
-      const openAbove = below < 192 && above > below;
-      const width = Math.min(rect.width, window.innerWidth - 16);
-      setDropdownPos({
-        top: openAbove ? undefined : rect.bottom + 4,
-        bottom: openAbove ? window.innerHeight - rect.top + 4 : undefined,
-        left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)), width,
-        maxHeight: Math.max(0, Math.min(192, openAbove ? above : below)),
-      });
-    }
-  }, []);
+  useLayoutEffect(() => {
+    input.current?.setCustomValidity(needsValue ? 'Selecciona una opción para continuar.' : '');
+  }, [needsValue]);
 
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        const dropdown = document.getElementById('ss-dropdown');
-        if (dropdown && dropdown.contains(e.target as Node)) return;
-        setIsOpen(false);
-        if (!value) setSearch('');
-        else setSearch(selectedLabel);
-      }
+    if (!open || !root.current) return;
+    const outside = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (!root.current?.contains(target) && !panel.current?.contains(target)) setOpen(false);
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [value, selectedLabel]);
+    document.addEventListener('pointerdown', outside);
+    return () => document.removeEventListener('pointerdown', outside);
+  }, [open]);
 
   useEffect(() => {
-    if (!isOpen) return;
-    updatePosition();
-    const handler = () => updatePosition();
-    window.addEventListener('scroll', handler, true);
-    window.addEventListener('resize', handler);
-    return () => {
-      window.removeEventListener('scroll', handler, true);
-      window.removeEventListener('resize', handler);
-    };
-  }, [isOpen, updatePosition]);
+    if (position) scrollDropdownOption(panel.current, panel.current?.querySelector('[data-active="true"]') ?? null);
+  }, [activeIndex, !!position]);
 
-  const handleFocus = () => {
-    setIsOpen(true);
+  const show = () => {
+    setSearch(allowCustom ? display : '');
+    setActive(-1);
+    setOpen(true);
+  };
+  const choose = (index: number) => {
+    if (input.current?.matches(':disabled')) return;
+    if (index === addIndex && addIndex >= 0) onAddNew?.(search.trim());
+    else {
+      const option = results[index];
+      if (!option || option.disabled) return;
+      onChange(option.value);
+    }
+    setOpen(false);
+    setInvalidAttempt(false);
+  };
+  const clear = () => {
+    if (onClear) onClear();
+    else onChange('');
+    onSearchChange?.('');
+    input.current?.focus();
     setSearch('');
-    updatePosition();
+    setActive(-1);
+    setOpen(true);
   };
-
-  const handleSelect = (optionValue: string, label: string) => {
-    onChange(optionValue);
-    setSearch(label);
-    setIsOpen(false);
-  };
-
-  const handleClear = () => {
-    onChange('');
-    setSearch('');
-    inputRef.current?.focus();
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      if (!isOpen) { setIsOpen(true); return; }
-      if (displayFiltered.length === 0) return;
-      setHighlightedIndex((i) => (i + 1) % displayFiltered.length);
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      if (displayFiltered.length === 0) return;
-      setHighlightedIndex((i) => (i - 1 + displayFiltered.length) % displayFiltered.length);
-    } else if (e.key === 'Enter') {
-      if (isOpen && displayFiltered.length > 0) {
-        e.preventDefault();
-        const opt = displayFiltered[highlightedIndex];
-        if (opt) handleSelect(opt.value, opt.label);
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === 'Escape' && open) {
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false);
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (!open) show();
+      else if (enabled.length) {
+        const current = enabled.indexOf(activeIndex);
+        const next = event.key === 'ArrowDown' ? (current + 1) % enabled.length
+          : current <= 0 ? enabled.length - 1 : current - 1;
+        setActive(enabled[next]);
       }
-    } else if (e.key === 'Escape') {
-      if (isOpen) {
-        e.preventDefault();
-        setIsOpen(false);
-        setSearch(value ? selectedLabel : '');
-      }
+    } else if (event.key === 'Enter' && open && enabled.length && (activeIndex >= 0 || !allowCustom)) {
+      event.preventDefault();
+      choose(activeIndex >= 0 ? activeIndex : enabled[0]);
     }
   };
 
-  const dropdown = isOpen ? createPortal(
-    <div
-      id="ss-dropdown" ref={dropdownRef}
-      style={{ position: 'fixed', ...dropdownPos, zIndex: 9999 }}
-      className="bg-white border rounded-lg shadow-lg max-h-48 overflow-y-auto"
-    >
-      {search.length < minChars ? (
-        <div className="px-3 py-2 text-xs text-gray-400">Escribe al menos {minChars} caracter{minChars > 1 ? 'es' : ''}...</div>
-      ) : filtered.length === 0 ? (
-        <div className="px-3 py-2 text-xs text-gray-400">Sin resultados</div>
-      ) : (
-        <>
-          {displayFiltered.map((o, idx) => (
-            <button
-              key={o.value}
-              ref={(el) => { optionRefs.current[idx] = el; }}
-              type="button"
-              onMouseDown={(e) => { e.preventDefault(); handleSelect(o.value, o.label); }}
-              onMouseEnter={() => setHighlightedIndex(idx)}
-              className={`w-full text-left px-3 py-2 text-sm ${idx === highlightedIndex ? 'bg-primary-100' : o.value === value ? 'bg-primary-50 font-medium' : 'hover:bg-primary-50'}`}
-            >
-              <div>{o.label}</div>
-              {o.sublabel && <div className="text-xs text-gray-400 mt-0.5">{o.sublabel}</div>}
-            </button>
-          ))}
-          {hiddenCount > 0 && (
-            <div className="px-3 py-2 text-xs text-gray-400 border-t text-center">
-              +{hiddenCount} resultado{hiddenCount !== 1 ? 's' : ''}. Escribe más para filtrar.
-            </div>
-          )}
-        </>
-      )}
-    </div>,
-    document.body,
-  ) : null;
-
-  return (
-    <div ref={containerRef} className="relative">
-      <div className="relative">
-        <input
-          ref={inputRef}
-          type="text"
-          value={isOpen ? search : selectedLabel}
-          onChange={(e) => { setSearch(e.target.value); setIsOpen(true); if (!e.target.value) onChange(''); }}
-          onFocus={handleFocus}
-          onKeyDown={handleKeyDown}
-          placeholder={placeholder}
-          className={`w-full px-2 py-1.5 border rounded text-sm bg-white pr-7 ${className}`}
-          required={required}
-          autoComplete="off"
-        />
-        {value && (
-          <button type="button" onClick={handleClear} className="absolute right-1.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs leading-none">&times;</button>
-        )}
-      </div>
-      {dropdown}
-    </div>
-  );
+  return <div ref={root} className="relative" onBlur={event => {
+    const next = event.relatedTarget as Node | null;
+    if (!event.currentTarget.contains(next) && !panel.current?.contains(next)) setOpen(false);
+  }}>
+    {searchIcon && <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />}
+    <input ref={input} id={id} type="text" role="combobox" value={open ? search : display}
+      aria-label={ariaLabel ?? (id ? undefined : placeholder)} aria-autocomplete="list"
+      aria-expanded={open} aria-controls={position ? listId : undefined}
+      aria-activedescendant={position && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined}
+      aria-required={required || undefined} aria-invalid={invalidAttempt && needsValue || undefined}
+      placeholder={placeholder} autoComplete="off" required={needsValue} disabled={disabled} autoFocus={autoFocus}
+      onInvalid={() => setInvalidAttempt(true)} onFocus={show} onClick={() => { if (!open) show(); }} onKeyDown={onKeyDown}
+      onChange={event => {
+        const next = event.target.value;
+        setSearch(next);
+        setOpen(true);
+        setActive(-1);
+        onSearchChange?.(next);
+        if (allowCustom || !next) onChange(next);
+      }}
+      className={`dropdown-trigger w-full pr-9 ${searchIcon ? 'pl-9' : ''} ${className}`}
+    />
+    {value && clearable ? <button type="button" disabled={disabled} onClick={clear} aria-label="Quitar selección" title="Quitar selección"
+      className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-gray-500 hover:bg-primary-50 hover:text-primary-700">
+      <X size={15} aria-hidden="true" />
+    </button> : <ChevronDown size={15} aria-hidden="true"
+      className={`dropdown-chevron pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 ${open ? 'rotate-180' : ''}`} />}
+    {position && createPortal(
+      <div ref={panel} role={panelLabel ? 'region' : undefined} aria-label={panelLabel} className="dropdown-panel" style={position}>
+        {countLabel && !!results.length && <p role="status" className="border-b border-gray-100 px-3 py-2 text-xs text-gray-500">{countLabel(filtered.length)}</p>}
+        <div id={listId} role="listbox" aria-label={ariaLabel || placeholder}>
+          {results.map((option, index) => <div key={option.value} id={`${listId}-${index}`} role="option"
+            aria-selected={option.value === value} aria-disabled={option.disabled || undefined}
+            data-active={index === activeIndex || undefined}
+            onMouseDown={event => event.preventDefault()} onClick={() => choose(index)} className="dropdown-option">
+            <span className="min-w-0 break-words">
+              <span className="block">{option.label}</span>
+              {option.sublabel && <span className="block text-xs text-gray-500">{option.sublabel}</span>}
+            </span>
+            {option.value === value && <Check size={15} aria-hidden="true" className="shrink-0 text-primary-700" />}
+          </div>)}
+          {addIndex >= 0 && <div id={`${listId}-${addIndex}`} role="option" aria-selected={false} data-active={addIndex === activeIndex || undefined}
+            onMouseDown={event => event.preventDefault()} onClick={() => choose(addIndex)} className="dropdown-option justify-start font-medium text-primary-700">
+            <Plus size={15} aria-hidden="true" className="shrink-0" />
+            <span className="min-w-0 truncate">{addNewLabel} “{search.trim()}”</span>
+          </div>}
+        </div>
+        {!results.length && query.length >= minChars && !loading && feedback ? feedback
+          : !results.length && <p role="status" className="px-3 py-2 text-xs text-gray-500">
+          {query.length < minChars ? `Escribe al menos ${minChars} ${minChars === 1 ? 'carácter' : 'caracteres'}…`
+            : loading ? loadingText : allowCustom ? 'Puedes usar el texto ingresado.' : emptyText}
+        </p>}
+        {remaining > 0 && <p className="border-t border-gray-100 px-3 py-2 text-center text-xs text-gray-500">
+          +{remaining} {remaining === 1 ? 'resultado' : 'resultados'}. Escribe más para filtrar.
+        </p>}
+      </div>, dropdownContainer(input.current),
+    )}
+  </div>;
 }

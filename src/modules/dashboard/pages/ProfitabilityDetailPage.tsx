@@ -1,3 +1,4 @@
+import { SelectField } from '../../../shared/components/SelectField';
 import { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowUpDown, Download, Package, Search, TrendingUp } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -274,7 +275,7 @@ export function ProfitabilityDetailPage() {
             </label>
             <label className="relative">
               <ArrowUpDown size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-              <select
+              <SelectField
                 value={sortBy}
                 onChange={(event) => { setSortBy(event.target.value as SortOption); setPage(1); }}
                 className="w-full appearance-none rounded-lg border border-gray-200 py-2 pl-9 pr-8 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-primary-500 sm:w-auto"
@@ -284,7 +285,7 @@ export function ProfitabilityDetailPage() {
                 <option value="quantity-desc">Mayor cantidad vendida</option>
                 <option value="margin-desc">Mayor margen</option>
                 <option value="name-asc">Nombre A–Z</option>
-              </select>
+              </SelectField>
             </label>
           </div>
         </div>

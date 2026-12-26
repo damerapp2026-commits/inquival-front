@@ -1,3 +1,4 @@
+import { SelectField } from '../../../shared/components/SelectField';
 import { formatDateEs } from '../../../shared/utils/date.util';
 import React, { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -249,7 +250,7 @@ function MovementsTab({ productId, companyList, getCompanyName }: TabProps) {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3 mb-4">
         <div>
           <label className="block text-xs font-medium text-gray-500 mb-1">Almacén</label>
-          <select
+          <SelectField aria-label="Filtrar por almacén"
             value={companyId}
             onChange={(e) => {
               setCompanyId(e.target.value);
@@ -263,11 +264,11 @@ function MovementsTab({ productId, companyList, getCompanyName }: TabProps) {
                 {c.name}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
         <div>
           <label className="block text-xs font-medium text-gray-500 mb-1">Tipo movimiento</label>
-          <select
+          <SelectField aria-label="Tipo de movimiento"
             value={movementType}
             onChange={(e) => {
               setMovementType(e.target.value);
@@ -286,7 +287,7 @@ function MovementsTab({ productId, companyList, getCompanyName }: TabProps) {
             <option value="LOAN_RETURN">Dev. préstamo</option>
             <option value="LOAN_IN">Préstamo recibido</option>
             <option value="LOAN_RETURN_OUT">Dev. préstamo salida</option>
-          </select>
+          </SelectField>
         </div>
         <div>
           <label className="block text-xs font-medium text-gray-500 mb-1">Desde</label>
@@ -473,7 +474,7 @@ function ByClientTab({ productId, companyList, getCompanyName }: TabProps) {
         </div>
         <div>
           <label className="block text-xs font-medium text-gray-500 mb-1">Almacén</label>
-          <select
+          <SelectField aria-label="Almacén del lote"
             value={companyId}
             onChange={(e) => {
               setCompanyId(e.target.value);
@@ -487,7 +488,7 @@ function ByClientTab({ productId, companyList, getCompanyName }: TabProps) {
                 {c.name}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
         <div>
           <label className="block text-xs font-medium text-gray-500 mb-1">Desde</label>

@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../../app/providers/AuthProvider';
 import { useBranch } from '../../app/providers/BranchProvider';
 import { api, getPendingWriteCount, subscribePendingWrites } from '../services/api';
+import { useDropdownPosition } from '../hooks/useDropdownPosition';
 import { Modal } from './Modal';
 
 export function BranchSelector() {
@@ -26,6 +27,7 @@ export function BranchSelector() {
   const nameId = useId();
   const [form, setForm] = useState({ name: '', address: '', phone: '' });
   const busy = !!(writes || mutations || saving || switching);
+  const position = useDropdownPosition(triggerRef, open && !busy, 320);
   const searchable = branches.length > 5;
   const filtered = useMemo(() => {
     const query = search.trim().toLocaleLowerCase('es');
@@ -38,10 +40,14 @@ export function BranchSelector() {
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
     };
     document.addEventListener('pointerdown', closeOutside);
-    if (searchable) searchRef.current?.focus();
-    else optionRefs.current[Math.max(0, branches.findIndex(branch => branch.id === currentBranch?.id))]?.focus();
     return () => document.removeEventListener('pointerdown', closeOutside);
-  }, [open, searchable]);
+  }, [open]);
+
+  useEffect(() => {
+    if (!position) return;
+    if (searchable) searchRef.current?.focus({ preventScroll: true });
+    else optionRefs.current[Math.max(0, branches.findIndex(branch => branch.id === currentBranch?.id))]?.focus();
+  }, [!!position, searchable]);
 
   useEffect(() => { if (busy) setOpen(false); }, [busy]);
 
@@ -97,30 +103,30 @@ export function BranchSelector() {
         if (event.key === 'Escape' && open) { event.preventDefault(); event.stopPropagation(); setOpen(false); triggerRef.current?.focus(); }
       }}>
       <button ref={triggerRef} id="active-branch" type="button" aria-label="Sucursal activa" aria-describedby={nameId}
-        aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? listId : undefined}
+        aria-haspopup="listbox" aria-expanded={open} aria-controls={position ? listId : undefined}
         disabled={busy} title={busy ? 'Espera a que termine la operación en curso' : currentBranch?.name}
         onClick={toggleMenu}
         onKeyDown={event => {
           if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); setSearch(''); setOpen(true); }
         }}
-        className={`group flex h-12 w-44 sm:w-60 items-center gap-2.5 rounded-xl border bg-white px-2.5 sm:px-3 text-left shadow-sm transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-primary-600 disabled:cursor-wait disabled:opacity-70 ${open ? 'border-emerald-200 ring-2 ring-white/25' : 'border-white/70 hover:bg-emerald-50 hover:shadow-md'}`}>
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+        className="dropdown-trigger h-12 w-44 gap-2.5 rounded-xl px-2.5 shadow-sm hover:bg-primary-50 disabled:cursor-wait sm:w-60 sm:px-3">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600">
           {switching ? <Loader2 size={17} className="animate-spin" /> : <Building2 size={17} strokeWidth={1.8} />}
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-[9px] font-semibold uppercase tracking-[0.12em] leading-3 text-slate-400">Sucursal</span>
           <span id={nameId} className="mt-0.5 block truncate text-[13px] sm:text-sm font-semibold leading-4 text-slate-700">{switching ? 'Cambiando…' : currentBranch?.name}</span>
         </span>
-        <ChevronDown size={15} className={`shrink-0 text-slate-400 transition-transform duration-150 ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown size={15} aria-hidden="true" className="dropdown-chevron" />
       </button>
-      {open && (
-        <div className="absolute -right-[52px] sm:right-0 top-full z-50 mt-3 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-slate-100 bg-white text-slate-700 shadow-[0_12px_40px_-8px_rgba(15,23,42,0.22)]">
+      {position && (
+        <div className="dropdown-panel" style={position}>
           <div className="flex items-center justify-between gap-3 px-4 pt-4 pb-3">
             <span className="text-sm font-semibold text-slate-800">Sucursales</span>
             <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-slate-100 px-1.5 text-[11px] font-semibold text-slate-500">{branches.length}</span>
           </div>
           {searchable && <div className="px-3 pb-2">
-            <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 focus-within:border-emerald-300 focus-within:ring-2 focus-within:ring-emerald-100">
+            <div className="dropdown-trigger flex px-3 py-0 focus-within:border-primary-400">
               <Search size={15} className="shrink-0 text-slate-400" />
               <input ref={searchRef} aria-label="Buscar sucursal" placeholder="Buscar sucursal…" value={search}
                 onChange={event => { setSearch(event.target.value); setFocusedIndex(0); }}
@@ -139,19 +145,19 @@ export function BranchSelector() {
                 type="button" role="option" aria-label={branch.name} aria-selected={selected}
                 tabIndex={index === focusedIndex ? 0 : -1} onFocus={() => setFocusedIndex(index)}
                 onClick={() => { void choose(branch.id); }} disabled={busy}
-                className={`mt-1 flex min-h-14 w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400 ${selected ? 'border-emerald-100 bg-emerald-50/80 text-emerald-800' : 'border-transparent hover:bg-slate-50 text-slate-600'}`}>
-                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${selected ? 'bg-emerald-100/80 text-emerald-600' : 'bg-slate-100 text-slate-400'}`}><Building2 size={17} strokeWidth={1.8} /></span>
+                className="dropdown-option min-h-12 gap-3 rounded-lg">
+                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${selected ? 'bg-primary-100 text-primary-700' : 'bg-slate-100 text-slate-400'}`}><Building2 size={17} strokeWidth={1.8} /></span>
                 <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{branch.name}</span>
                   {branch.address && <span className="mt-0.5 block truncate text-xs text-slate-400">{branch.address}</span>}
                 </span>
-                {selected && <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white"><Check size={12} strokeWidth={3} /></span>}
+                {selected && <Check size={15} aria-hidden="true" className="shrink-0 text-primary-700" />}
               </button>;
             })}
             {!filtered.length && <div className="px-4 py-7 text-center text-sm text-slate-400">No se encontraron sucursales</div>}
           </div>
           <div className="border-t border-slate-100 p-3">
             <button type="button" disabled={busy} onClick={() => { setOpen(false); setShowCreate(true); }}
-              className="flex w-full items-center gap-2.5 rounded-xl bg-emerald-50 px-3 py-3 text-sm font-semibold text-emerald-700 transition-colors hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 disabled:opacity-60">
+              className="dropdown-option justify-start gap-2.5 rounded-lg font-semibold text-primary-700">
               <Plus size={17} /> Crear sucursal
             </button>
           </div>
