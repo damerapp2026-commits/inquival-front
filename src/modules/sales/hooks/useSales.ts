@@ -18,7 +18,18 @@ export function useUpdateVoucher() {
 }
 export function useCancelSale() {
   const qc = useQueryClient();
-  return useMutation({ mutationFn: saleService.cancel, onSuccess: () => { qc.invalidateQueries({ queryKey: ['sales'] }); qc.invalidateQueries({ queryKey: ['stock'] }); qc.invalidateQueries({ queryKey: ['cash-register-today'] }); qc.invalidateQueries({ queryKey: ['credit-accounts'] }); toast.success('Venta anulada'); }, onError: (err: any) => toast.error(err.response?.data?.message || 'Error al anular') });
+  return useMutation({
+    mutationFn: saleService.cancel,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['sales'] });
+      qc.invalidateQueries({ queryKey: ['stock'] });
+      qc.invalidateQueries({ queryKey: ['kardex'] });
+      qc.invalidateQueries({ queryKey: ['cash-register-today'] });
+      qc.invalidateQueries({ queryKey: ['credit-accounts'] });
+      toast.success('Venta anulada');
+    },
+    onError: (err: any) => toast.error(err.response?.data?.message || 'Error al anular'),
+  });
 }
 export function useUpdateSaleItems() {
   const qc = useQueryClient();

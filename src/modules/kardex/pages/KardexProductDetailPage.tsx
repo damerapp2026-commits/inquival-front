@@ -11,6 +11,8 @@ import { productService } from '../../products/services/productService';
 import { DataTable } from '../../../shared/components/DataTable';
 import { Pagination } from '../../../shared/components/Pagination';
 import { SearchableSelect } from '../../../shared/components/SearchableSelect';
+import { MovementDescription } from '../components/MovementDescription';
+import type { StockMovement } from '../types';
 import { ArrowLeft, ClipboardList, ArrowDownCircle, Users, Package } from 'lucide-react';
 import type { Company, Client, Sale, SaleItem } from '../../../shared/types';
 
@@ -26,22 +28,6 @@ const MOVEMENT_LABELS: Record<string, { label: string; color: string; isEntry: b
   LOAN_IN: { label: 'Préstamo recibido', color: 'bg-cyan-100 text-cyan-800', isEntry: true },
   LOAN_RETURN_OUT: { label: 'Dev. préstamo salida', color: 'bg-amber-100 text-amber-800', isEntry: false },
 };
-
-interface StockMovement {
-  id: string;
-  productId: string;
-  companyId: string;
-  movementType: string;
-  quantity: number;
-  previousStock: number;
-  newStock: number;
-  unitPrice?: number;
-  referenceId?: string;
-  referenceType?: string;
-  description: string;
-  displayDescription?: string;
-  date: string;
-}
 
 interface ClientSaleRow {
   id: string;
@@ -192,9 +178,7 @@ function MovementsTab({ productId, companyList, getCompanyName }: TabProps) {
         return (
           <div className="flex items-start gap-2">
             <span className={`mt-1.5 w-1.5 h-1.5 rounded-full shrink-0 ${dot}`}></span>
-            <span className="text-sm text-gray-700 max-w-[280px] truncate block" title={item.displayDescription || item.description}>
-              {item.displayDescription || item.description}
-            </span>
+            <MovementDescription movement={item} className="text-sm text-gray-700 max-w-[280px] truncate block" />
           </div>
         );
       },

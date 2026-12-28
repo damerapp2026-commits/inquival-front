@@ -16,6 +16,8 @@ import { useExpiringLots, useProductLotsByProduct } from '../../stock/hooks/useP
 import { DataTable } from '../../../shared/components/DataTable';
 import { Pagination } from '../../../shared/components/Pagination';
 import { EditLotExpirationModal, type LotExpirationTarget } from '../components/EditLotExpirationModal';
+import { MovementDescription, movementDescriptionForExport } from '../components/MovementDescription';
+import type { StockMovement } from '../types';
 import { ClipboardList, ArrowUpCircle, ArrowDownCircle, X, Package, FileText, Download, Printer, ArrowLeft } from 'lucide-react';
 import type { Company, Product, ProductLot } from '../../../shared/types';
 
@@ -31,23 +33,6 @@ const MOVEMENT_LABELS: Record<string, { label: string; color: string; isEntry: b
   LOAN_IN: { label: 'Préstamo recibido', color: 'bg-cyan-100 text-cyan-800', isEntry: true },
   LOAN_RETURN_OUT: { label: 'Dev. préstamo salida', color: 'bg-amber-100 text-amber-800', isEntry: false },
 };
-
-interface StockMovement {
-  id: string;
-  productId: string;
-  companyId: string;
-  movementType: string;
-  quantity: number;
-  previousStock: number;
-  newStock: number;
-  unitPrice?: number;
-  referenceId?: string;
-  referenceType?: string;
-  description: string;
-  displayDescription?: string;
-  userId?: string;
-  date: string;
-}
 
 type Tab = 'kardex' | 'movimientos';
 
@@ -220,8 +205,6 @@ function KardexTab({ products, companyList, onEditExpiration }: SubProps & { onE
   const formatDate = (d: string) =>
     formatDateEs(d, { day: '2-digit', month: '2-digit', year: 'numeric' });
 
-  const descFor = (m: StockMovement) => m.displayDescription || m.description;
-
   const isEntry = (m: StockMovement) => MOVEMENT_LABELS[m.movementType]?.isEntry;
 
   const lotsByPurchaseId = new Map<string, ProductLot[]>();
@@ -233,7 +216,7 @@ function KardexTab({ products, companyList, onEditExpiration }: SubProps & { onE
 
   const displayMovements = movements.filter((m) => {
     if (clienteFilter) {
-      const desc = (m.displayDescription || m.description || '').toLowerCase();
+      const desc = (m.saleCancellation?.clientName || m.displayDescription || m.description || '').toLowerCase();
       if (!desc.includes(clienteFilter.toLowerCase())) return false;
     }
     if (precioVentaFilter !== '') {
@@ -269,7 +252,7 @@ function KardexTab({ products, companyList, onEditExpiration }: SubProps & { onE
       const subtotalXls = precio !== '' ? (m.unitPrice as number) * m.quantity : '';
       aoa.push([
         formatDate(m.date),
-        descFor(m),
+        movementDescriptionForExport(m),
         ingreso,
         salida,
         m.newStock,
@@ -484,7 +467,7 @@ function KardexTab({ products, companyList, onEditExpiration }: SubProps & { onE
                             {formatDate(m.date)}
                           </td>
                           <td className="border border-gray-300 px-2 py-1 text-gray-800">
-                            <span className="block max-w-[320px] truncate" title={descFor(m)}>{descFor(m)}</span>
+                            <MovementDescription movement={m} className="block max-w-[320px] truncate" />
                             {movementLots.map(lot => (
                               <span key={lot.id} className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                                 <span className="font-mono text-[11px] text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded">
@@ -1001,7 +984,7 @@ function MovementsTab({ products, companyList }: SubProps) {
           'Stock nuevo': item.newStock,
           Precio: unitPrice ?? '',
           Subtotal: unitPrice ? unitPrice * item.quantity : '',
-          Descripcion: item.displayDescription || item.description,
+          Descripcion: movementDescriptionForExport(item),
         };
       });
       const ws = XLSX.utils.json_to_sheet(exportRows);
@@ -1059,7 +1042,8 @@ function MovementsTab({ products, companyList }: SubProps) {
       header: 'Tipo',
       render: (item: StockMovement) => {
         const info = MOVEMENT_LABELS[item.movementType] || { label: item.movementType, color: 'bg-gray-100 text-gray-800' };
-        return <span className={`px-2 py-1 rounded-full text-xs font-medium ${info.color}`}>{info.label}</span>;
+        const label = item.saleCancellation ? (item.movementType === 'SALE' ? 'Venta anulada' : 'Reposición') : info.label;
+        return <span className={`px-2 py-1 rounded-full text-xs font-medium ${info.color}`}>{label}</span>;
       },
     },
     {
@@ -1104,9 +1088,7 @@ function MovementsTab({ products, companyList }: SubProps) {
       key: 'description',
       header: 'Descripcion',
       render: (item: StockMovement) => (
-        <span className="text-sm text-gray-600 max-w-[200px] truncate block" title={item.displayDescription || item.description}>
-          {item.displayDescription || item.description}
-        </span>
+        <MovementDescription movement={item} className="text-sm text-gray-600 max-w-[200px] truncate block" />
       ),
     },
   ];
