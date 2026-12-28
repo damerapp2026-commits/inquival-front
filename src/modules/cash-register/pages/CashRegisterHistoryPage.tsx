@@ -127,6 +127,8 @@ const EMPTY_PERIOD_SUMMARY: CashRegisterPeriodSummary = {
   hasUsdEntries: false,
 };
 
+const UNASSIGNED_RESPONSIBLE = 'unassigned';
+
 export function CashRegisterHistoryPage() {
   const navigate = useNavigate();
   const monthRange = getMonthRange();
@@ -142,6 +144,7 @@ export function CashRegisterHistoryPage() {
   const [vendorFilter, setVendorFilter] = useState<string | null>(null);
   const [currencyFilter, setCurrencyFilter] = useState<'PEN' | 'USD' | null>(null);
   const [detailTab, setDetailTab] = useState<'PEN' | 'USD'>('PEN');
+  const [detailResponsibleFilter, setDetailResponsibleFilter] = useState('');
   const [savingResponsibleEntryId, setSavingResponsibleEntryId] = useState<string | null>(null);
 
   const { data, isLoading } = useCashRegisters({ page, limit: 20, startDate: startDate || undefined, endDate: endDate || undefined });
@@ -197,7 +200,12 @@ export function CashRegisterHistoryPage() {
     return true;
   };
 
-  const openDetail = (reg: CashRegister) => { setSelectedId(reg.id); setShowDetail(true); setDetailTab('PEN'); };
+  const openDetail = (reg: CashRegister) => {
+    setSelectedId(reg.id);
+    setShowDetail(true);
+    setDetailTab('PEN');
+    setDetailResponsibleFilter('');
+  };
   const openClose = (reg: CashRegister) => { setCloseTarget(reg); setCloseNotes(''); setShowCloseModal(true); };
   const handleClose = async () => {
     if (!closeTarget) return;
@@ -206,19 +214,35 @@ export function CashRegisterHistoryPage() {
   };
   const goToSale = (saleId: string) => navigate(`/sales?openSaleId=${saleId}`);
 
-  const detailEntries: CashRegisterEntry[] = (detail?.entries || []).filter((e: CashRegisterEntry) => !e.isDeleted);
-  const detailGroups = useMemo(() => groupEntries(detailEntries), [detailEntries]);
+  const detailEntries = useMemo<CashRegisterEntry[]>(
+    () => (detail?.entries || []).filter((entry: CashRegisterEntry) => !entry.isDeleted),
+    [detail?.entries],
+  );
+  const detailResponsibleOptions = useMemo(() => {
+    const ids = new Set(detailEntries.map(entry => entryResponsibleId(entry) || UNASSIGNED_RESPONSIBLE));
+    if (detailResponsibleFilter) ids.add(detailResponsibleFilter);
+    return [...ids].map(id => ({
+      id,
+      name: id === UNASSIGNED_RESPONSIBLE ? 'Sin responsable' : userById[id] || id,
+    })).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  }, [detailEntries, detailResponsibleFilter, userById]);
+  const filteredDetailEntries = useMemo(
+    () => detailResponsibleFilter
+      ? detailEntries.filter(entry => (entryResponsibleId(entry) || UNASSIGNED_RESPONSIBLE) === detailResponsibleFilter)
+      : detailEntries,
+    [detailEntries, detailResponsibleFilter],
+  );
   const detailHasUsd = useMemo(() => detailEntries.some(e => getEntryUsdAmount(e) != null), [detailEntries]);
   const detailEntriesForTab = useMemo(
-    () => detailEntries.filter(e => detailTab === 'USD' ? getEntryUsdAmount(e) != null : getEntryUsdAmount(e) == null),
-    [detailEntries, detailTab],
+    () => filteredDetailEntries.filter(e => detailTab === 'USD' ? getEntryUsdAmount(e) != null : getEntryUsdAmount(e) == null),
+    [filteredDetailEntries, detailTab],
   );
   const detailGroupsForTab = useMemo(() => groupEntries(detailEntriesForTab), [detailEntriesForTab]);
 
   const detailMethodTotals = useMemo(() => {
-    const allActive = (detail?.entries || []).filter((e: CashRegisterEntry) => !e.isDeleted && e.type === 'INCOME');
+    const incomeEntries = filteredDetailEntries.filter(entry => entry.type === 'INCOME');
     const map = new Map<string, { pen: number; usd: number }>();
-    allActive.forEach((e: CashRegisterEntry) => {
+    incomeEntries.forEach(e => {
       const m = methodFromEntry(e) || 'Sin método';
       const usd = getEntryUsdAmount(e);
       const prev = map.get(m) || { pen: 0, usd: 0 };
@@ -228,7 +252,7 @@ export function CashRegisterHistoryPage() {
     return Array.from(map.entries())
       .filter(([, v]) => v.pen > 0 || v.usd > 0)
       .sort((a, b) => (b[1].pen + b[1].usd) - (a[1].pen + a[1].usd));
-  }, [detail]);
+  }, [filteredDetailEntries]);
   const [expandedDetailGroups, setExpandedDetailGroups] = useState<Set<string>>(new Set());
   const toggleDetailGroup = (id: string) => setExpandedDetailGroups((prev) => {
     const next = new Set(prev);
@@ -629,6 +653,23 @@ export function CashRegisterHistoryPage() {
             </div>
           </div>
 
+          {detailResponsibleOptions.length > 0 && (
+            <div className="w-full sm:max-w-xs">
+              <label htmlFor="detail-responsible-filter" className="mb-1.5 block text-xs font-semibold text-gray-600">
+                Filtrar por responsable
+              </label>
+              <SelectField
+                id="detail-responsible-filter"
+                value={detailResponsibleFilter}
+                onChange={event => setDetailResponsibleFilter(event.target.value)}
+                className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm"
+              >
+                <option value="">Todos los usuarios</option>
+                {detailResponsibleOptions.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+              </SelectField>
+            </div>
+          )}
+
           {detailMethodTotals.length > 0 && (
             <div className="border border-gray-100 rounded-xl overflow-hidden">
               <div className="px-4 py-2.5 bg-gray-50 border-b border-gray-100">
@@ -682,15 +723,19 @@ export function CashRegisterHistoryPage() {
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {detailGroupsForTab.length === 0 && (
-                  <tr><td colSpan={9} className="px-3 py-8 text-center text-gray-400 text-xs">Sin movimientos</td></tr>
+                  <tr><td colSpan={9} className="px-3 py-8 text-center text-gray-400 text-xs">
+                    {detailResponsibleFilter ? 'Sin movimientos para el responsable seleccionado en esta moneda' : 'Sin movimientos'}
+                  </td></tr>
                 )}
-                {detailGroupsForTab.map((g, gi) => {
+                {detailGroupsForTab.map((g) => {
                   if (!g.groupId || g.entries.length === 1) {
-                    return renderDetailEntry(g.entries[0], false, gi);
+                    return renderDetailEntry(g.entries[0], false, g.entries[0].id);
                   }
                   const isOpen = expandedDetailGroups.has(g.groupId);
                   const first = g.entries[0];
-                  const total = g.total ?? g.entries.reduce((s, e) => s + e.amount, 0);
+                  const total = detailResponsibleFilter || g.total == null
+                    ? g.entries.reduce((sum, entry) => sum + entry.amount, 0)
+                    : g.total;
                   const baseDesc = stripMethod(first.description.replace(/\s*\(\d+ de \d+\)\s*$/, ''));
                   const groupMethods = Array.from(new Set(g.entries.map(methodFromEntry).filter(Boolean)));
                   return (
